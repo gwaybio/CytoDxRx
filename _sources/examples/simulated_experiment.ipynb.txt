@@ -1,0 +1,367 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "cbb3ced4",
+   "metadata": {},
+   "source": [
+    "# A simulated experiment\n",
+    "\n",
+    "Eight 96-well plates in four plate layouts: DMSO in columns 2 and 11, one compound per well between them.\n",
+    "A row-plus-column tilt is planted in every plate.\n",
+    "CytoDxRx should find the tilt, propose a correction, and remove it."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "id": "7a9e9f1f",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "cytodxrx_experiment: 1\n",
+      "plate_format: [8, 12]\n",
+      "barcode_file: barcode_platemap.csv\n",
+      "platemap_dir: platemaps\n",
+      "barcode_columns: {plate: plate, platemap: map}\n",
+      "platemap_columns: {well: well, compound: compound, solvent: solvent}\n",
+      "profiles: profiles.parquet\n",
+      "cell_count_column: Metadata_Cell_Count\n",
+      "\n"
+     ]
+    }
+   ],
+   "source": [
+    "import tempfile\n",
+    "from pathlib import Path\n",
+    "\n",
+    "import pandas as pd\n",
+    "\n",
+    "from cytodxrx.correction_pipeline import run_corrections\n",
+    "from cytodxrx.discover import discover_corrections\n",
+    "from cytodxrx.experiment_file import read_experiment_file\n",
+    "from cytodxrx.inspect_design import (\n",
+    "    describe_inspection,\n",
+    "    experiment_from_file,\n",
+    "    inspect_experiment,\n",
+    ")\n",
+    "from cytodxrx.plan.apply import apply_correction_plan\n",
+    "from cytodxrx.simulation import PlantedArtifacts, write_simulated_experiment\n",
+    "\n",
+    "folder = Path(tempfile.mkdtemp())\n",
+    "experiment = read_experiment_file(\n",
+    "    write_simulated_experiment(folder, PlantedArtifacts(tilt=0.5))\n",
+    ")\n",
+    "print((folder / \"experiment.yaml\").read_text())"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "9faa2a5f",
+   "metadata": {},
+   "source": [
+    "## 1. Inspect\n",
+    "\n",
+    "Which position effects can the plate design separate from biology?\n",
+    "This reads only the platemaps."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "340ba641",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "8 plates of 8 x 12 wells, 4 platemaps, 4 plate layouts\n",
+      "256 compounds, 256 at one well position\n",
+      "\n",
+      "position effect            grade\n",
+      "control_column_offset      by_design\n",
+      "control_interior_offset    not_identifiable\n",
+      "tilt                       under_assumption\n",
+      "row_parity                 by_design\n",
+      "column_parity              by_design\n",
+      "edge                       by_design\n",
+      "row_effect                 by_design\n",
+      "column_effect              not_identifiable\n",
+      "quadrant                   by_design\n",
+      "local_spatial              not_identifiable\n",
+      "\n",
+      "control wells differ in: nothing\n",
+      "plate layouts in identifier order: none\n",
+      "\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(describe_inspection(inspect_experiment(experiment)))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "f01ce8bc",
+   "metadata": {},
+   "source": [
+    "## 2. Discover\n",
+    "\n",
+    "Test for each artifact, fit the corrections, and write a correction plan and a report."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "e7a82311",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>artifact</th>\n",
+       "      <th>p-value</th>\n",
+       "      <th>identifiability</th>\n",
+       "      <th>status</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>control_column_offset</td>\n",
+       "      <td>0.005</td>\n",
+       "      <td>by_design</td>\n",
+       "      <td>proposed</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>control_interior_offset</td>\n",
+       "      <td>1.000</td>\n",
+       "      <td>not_identifiable</td>\n",
+       "      <td>rejected</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>cell_count</td>\n",
+       "      <td>0.350</td>\n",
+       "      <td>under_assumption</td>\n",
+       "      <td>rejected</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>3</th>\n",
+       "      <td>tilt</td>\n",
+       "      <td>0.005</td>\n",
+       "      <td>under_assumption</td>\n",
+       "      <td>proposed</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "                  artifact  p-value   identifiability    status\n",
+       "0    control_column_offset    0.005         by_design  proposed\n",
+       "1  control_interior_offset    1.000  not_identifiable  rejected\n",
+       "2               cell_count    0.350  under_assumption  rejected\n",
+       "3                     tilt    0.005  under_assumption  proposed"
+      ]
+     },
+     "execution_count": 3,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "result = discover_corrections(experiment, folder / \"out\")\n",
+    "pd.DataFrame(\n",
+    "    [\n",
+    "        {\n",
+    "            \"artifact\": entry.technical_artifact,\n",
+    "            \"p-value\": entry.evidence[\"p_value\"],\n",
+    "            \"identifiability\": entry.identifiability,\n",
+    "            \"status\": entry.status,\n",
+    "        }\n",
+    "        for entry in result.plan.entries\n",
+    "    ]\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "5ce52de9",
+   "metadata": {},
+   "source": [
+    "The tilt is found and proposed.\n",
+    "So is a control-column offset: the column part of the tilt makes the two DMSO columns differ.\n",
+    "The cell count is tested but not adjusted unless the experiment file asks for it.\n",
+    "\n",
+    "## 3. Review\n",
+    "\n",
+    "A person reads `out/report.html` and sets each entry to `approved` or `rejected` in `out/correction_plan.yaml`.\n",
+    "Here we approve what was proposed."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "818df6d0",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "plan = folder / \"out\" / \"correction_plan.yaml\"\n",
+    "_ = plan.write_text(plan.read_text().replace(\"status: proposed\", \"status: approved\"))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "82c9d9f9",
+   "metadata": {},
+   "source": [
+    "## 4. Apply\n",
+    "\n",
+    "Add the approved corrections, in their original units, to the well-level profiles that discover was fitted on."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "id": "e8062302",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/plain": [
+       "['control_column_offset', 'tilt']"
+      ]
+     },
+     "execution_count": 5,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "corrected, provenance = apply_correction_plan(plan, result.profiles)\n",
+    "[entry[\"technical_artifact\"] for entry in provenance[\"applied\"]]"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "982065f2",
+   "metadata": {},
+   "source": [
+    "The same plan corrects single-cell profiles: each cell gets its well's shift.\n",
+    "The simulation has no single cells, so every well stands in for three.\n",
+    "The median of a well's corrected cells equals its corrected well profile."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "id": "5bade535",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/plain": [
+       "np.float64(0.0)"
+      ]
+     },
+     "execution_count": 6,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "cells = result.profiles.loc[result.profiles.index.repeat(3)]\n",
+    "corrected_cells, _ = apply_correction_plan(plan, cells)\n",
+    "\n",
+    "key = [\"Metadata_Plate\", \"Metadata_Well\"]\n",
+    "features = result.run.features\n",
+    "cell_medians = corrected_cells.groupby(key)[features].median()\n",
+    "wells = corrected.set_index(key)[features]\n",
+    "(cell_medians.loc[wells.index] - wells).abs().max().max()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "dd35d15c",
+   "metadata": {},
+   "source": [
+    "## Did it work?\n",
+    "\n",
+    "Test for the tilt before and after the correction."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 7,
+   "id": "fe4bf50c",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "before: p = 0.005\n",
+      "after:  p = 1.000\n"
+     ]
+    }
+   ],
+   "source": [
+    "design = experiment_from_file(experiment)\n",
+    "\n",
+    "\n",
+    "def tilt_p_value(profiles: pd.DataFrame) -> float:\n",
+    "    run = run_corrections(profiles, design, result.run.features, [\"tilt\"])\n",
+    "    return run.result(\"tilt\").evidence.p_value\n",
+    "\n",
+    "\n",
+    "print(f\"before: p = {tilt_p_value(result.profiles):.3f}\")\n",
+    "print(f\"after:  p = {tilt_p_value(corrected):.3f}\")"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.14.5"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

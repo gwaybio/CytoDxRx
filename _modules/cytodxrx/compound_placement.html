@@ -1,0 +1,552 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+        <link rel="prefetch" href="../../_static/with-text-for-light-bg.svg" as="image">
+        <link rel="prefetch" href="../../_static/with-text-for-dark-bg.svg" as="image">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>cytodxrx.compound_placement - CytoDxRx</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">CytoDxRx</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo only-light" src="../../_static/with-text-for-light-bg.svg" alt="Light Logo"/>
+    <img class="sidebar-logo only-dark" src="../../_static/with-text-for-dark-bg.svg" alt="Dark Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Guide</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../examples.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/simulated_experiment.html">A simulated experiment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/validation_plates.html">Real plates: the cardiac validation plates</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../inputs.html">Inputs and outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../scope.html">Scope</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../concepts.html">Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../artifacts.html">Technical artifacts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../corrections.html">Corrections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../single-cells.html">Single cells and large files</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing.html">Contributing</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for cytodxrx.compound_placement</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Checks of the assumption that compounds are placed independently of position.</span>
+
+<span class="sd">A grade of ``under_assumption`` relies on compounds being placed on the plate</span>
+<span class="sd">independently of what they do.</span>
+<span class="sd">Two things can break it, and each has a check:</span>
+
+<span class="sd">- **Library order.** Compounds are often dispensed in the order of their</span>
+<span class="sd">  identifiers, so a compound's position follows its identifier, and compounds</span>
+<span class="sd">  that were registered together (and are often alike) sit together.</span>
+<span class="sd">  `check_identifier_order_against_position` correlates the rank of the identifier</span>
+<span class="sd">  with the position of the well.</span>
+<span class="sd">- **Labels.** When compounds have labels, such as a pathway or a mechanism of</span>
+<span class="sd">  action, `check_labels_against_position` tests whether a label goes with a row or</span>
+<span class="sd">  a column.</span>
+
+<span class="sd">Neither check can show that placement is independent; they can only find</span>
+<span class="sd">evidence against it.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="w"> </span><span class="kn">import</span> <span class="n">stats</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">COLUMN</span><span class="p">,</span> <span class="n">COMPOUND</span><span class="p">,</span> <span class="n">PLATE</span><span class="p">,</span> <span class="n">ROLE</span><span class="p">,</span> <span class="n">ROW</span><span class="p">,</span> <span class="n">Role</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlateFormat</span><span class="p">,</span> <span class="n">row_index</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate_layout</span><span class="w"> </span><span class="kn">import</span> <span class="n">first_plate_of_each_layout</span>
+
+<span class="n">_DIGITS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(\d+)"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_natural_key</span><span class="p">(</span><span class="n">identifier</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Sort key that orders ``X-9`` before ``X-10``."""</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span>
+        <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">part</span><span class="p">))</span> <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="k">else</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">part</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">_DIGITS</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">identifier</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">part</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_compound_wells_of_first_plates</span><span class="p">(</span><span class="n">experiment_design</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the compound wells of one plate per layout, with the layout number."""</span>
+    <span class="n">layout_by_plate</span> <span class="o">=</span> <span class="n">first_plate_of_each_layout</span><span class="p">(</span><span class="n">experiment_design</span><span class="p">)</span>
+    <span class="n">wells</span> <span class="o">=</span> <span class="n">experiment_design</span><span class="p">[</span>
+        <span class="n">experiment_design</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">layout_by_plate</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+        <span class="o">&amp;</span> <span class="p">(</span><span class="n">experiment_design</span><span class="p">[</span><span class="n">ROLE</span><span class="p">]</span> <span class="o">==</span> <span class="n">Role</span><span class="o">.</span><span class="n">COMPOUND</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="n">wells</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">plate_layout</span><span class="o">=</span><span class="n">wells</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">layout_by_plate</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="check_identifier_order_against_position">
+<a class="viewcode-back" href="../../python-api.html#cytodxrx.compound_placement.check_identifier_order_against_position">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_identifier_order_against_position</span><span class="p">(</span>
+    <span class="n">experiment_design</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">plate_format</span><span class="p">:</span> <span class="n">PlateFormat</span><span class="p">,</span>
+    <span class="n">plate_layout_column</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Metadata_Plate_Layout"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Correlate the order of compound identifiers with well positions.</span>
+
+<span class="sd">    For each plate layout, the compound wells are ranked by their identifier in</span>
+<span class="sd">    natural order (so ``X-9`` comes before ``X-10``) and by their position, row by</span>
+<span class="sd">    row (``A01``, ``A02``, ...) and column by column (``A01``, ``B01``, ...).</span>
+<span class="sd">    The Spearman correlation between the two ranks is near 0 when compounds were</span>
+<span class="sd">    placed independently of their identifiers.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    experiment_design : pandas.DataFrame</span>
+<span class="sd">        One row per well of every plate, as built by</span>
+<span class="sd">        `cytodxrx.design.build_experiment_design`.</span>
+<span class="sd">    plate_format : cytodxrx.plate.PlateFormat</span>
+<span class="sd">        The format of the plates.</span>
+<span class="sd">    plate_layout_column : str, optional</span>
+<span class="sd">        The name of the returned column of plate layout numbers.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        One row per plate layout with at least three compound wells, with the</span>
+<span class="sd">        columns ``plate_layout_column``, ``compound_wells``, ``rho_row_by_row``,</span>
+<span class="sd">        ``p_row_by_row``, ``rho_column_by_column`` and ``p_column_by_column``</span>
+<span class="sd">        (two-sided p-values of the Spearman correlation).</span>
+<span class="sd">    """</span>
+    <span class="n">wells</span> <span class="o">=</span> <span class="n">_compound_wells_of_first_plates</span><span class="p">(</span><span class="n">experiment_design</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">layout_number</span><span class="p">,</span> <span class="n">layout_wells</span> <span class="ow">in</span> <span class="n">wells</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"plate_layout"</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">layout_wells</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>  <span class="c1"># noqa: PLR2004 - a correlation needs three wells</span>
+            <span class="k">continue</span>
+        <span class="n">identifier_rank</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">layout_wells</span><span class="p">[</span><span class="n">COMPOUND</span><span class="p">]</span>
+            <span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">_natural_key</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">"average"</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">row_numbers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">row_index</span><span class="p">(</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">layout_wells</span><span class="p">[</span><span class="n">ROW</span><span class="p">]])</span>
+        <span class="n">column_numbers</span> <span class="o">=</span> <span class="n">layout_wells</span><span class="p">[</span><span class="n">COLUMN</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">row_by_row</span> <span class="o">=</span> <span class="n">row_numbers</span> <span class="o">*</span> <span class="n">plate_format</span><span class="o">.</span><span class="n">n_columns</span> <span class="o">+</span> <span class="n">column_numbers</span>
+        <span class="n">column_by_column</span> <span class="o">=</span> <span class="n">column_numbers</span> <span class="o">*</span> <span class="n">plate_format</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">+</span> <span class="n">row_numbers</span>
+        <span class="n">rho_rows</span><span class="p">,</span> <span class="n">p_rows</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">identifier_rank</span><span class="p">,</span> <span class="n">row_by_row</span><span class="p">)</span>
+        <span class="n">rho_columns</span><span class="p">,</span> <span class="n">p_columns</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">spearmanr</span><span class="p">(</span><span class="n">identifier_rank</span><span class="p">,</span> <span class="n">column_by_column</span><span class="p">)</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="n">plate_layout_column</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">layout_number</span><span class="p">),</span>
+                <span class="s2">"compound_wells"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">layout_wells</span><span class="p">),</span>
+                <span class="s2">"rho_row_by_row"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">rho_rows</span><span class="p">),</span>
+                <span class="s2">"p_row_by_row"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">p_rows</span><span class="p">),</span>
+                <span class="s2">"rho_column_by_column"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">rho_columns</span><span class="p">),</span>
+                <span class="s2">"p_column_by_column"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">p_columns</span><span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="n">rows</span><span class="p">,</span>
+        <span class="n">columns</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">plate_layout_column</span><span class="p">,</span>
+            <span class="s2">"compound_wells"</span><span class="p">,</span>
+            <span class="s2">"rho_row_by_row"</span><span class="p">,</span>
+            <span class="s2">"p_row_by_row"</span><span class="p">,</span>
+            <span class="s2">"rho_column_by_column"</span><span class="p">,</span>
+            <span class="s2">"p_column_by_column"</span><span class="p">,</span>
+        <span class="p">],</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_association</span><span class="p">(</span><span class="n">label_codes</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">position_codes</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the chi-square statistic of a table of labels by positions."""</span>
+    <span class="n">n_labels</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">label_codes</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">n_positions</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">position_codes</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span>
+        <span class="n">label_codes</span> <span class="o">*</span> <span class="n">n_positions</span> <span class="o">+</span> <span class="n">position_codes</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="n">n_labels</span> <span class="o">*</span> <span class="n">n_positions</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_labels</span><span class="p">,</span> <span class="n">n_positions</span><span class="p">)</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">*</span> <span class="n">table</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">table</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">present</span> <span class="o">=</span> <span class="n">expected</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(((</span><span class="n">table</span> <span class="o">-</span> <span class="n">expected</span><span class="p">)[</span><span class="n">present</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="n">expected</span><span class="p">[</span><span class="n">present</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+
+
+<div class="viewcode-block" id="check_labels_against_position">
+<a class="viewcode-back" href="../../python-api.html#cytodxrx.compound_placement.check_labels_against_position">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_labels_against_position</span><span class="p">(</span>
+    <span class="n">experiment_design</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">label_by_compound</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+    <span class="n">n_permutations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">999</span><span class="p">,</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test whether compound labels go with the row or the column of a well.</span>
+
+<span class="sd">    The statistic is the chi-square statistic of the table of labels by rows (or</span>
+<span class="sd">    by columns), over the compound wells of one plate per plate layout.</span>
+<span class="sd">    Its null distribution comes from shuffling the labels among the compound wells</span>
+<span class="sd">    of each plate layout, which keeps how often each label occurs in each layout.</span>
+<span class="sd">    Compounds without a label are left out.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    experiment_design : pandas.DataFrame</span>
+<span class="sd">        One row per well of every plate, as built by</span>
+<span class="sd">        `cytodxrx.design.build_experiment_design`.</span>
+<span class="sd">    label_by_compound : mapping of str to str</span>
+<span class="sd">        The label of each compound, such as its pathway.</span>
+<span class="sd">    n_permutations : int, optional</span>
+<span class="sd">        The number of shuffles.</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        The seed of the random number generator.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        Two rows, ``row`` and ``column`` in the ``position`` column, with the</span>
+<span class="sd">        columns ``labelled_wells``, ``labels``, ``statistic``, ``null_mean`` and</span>
+<span class="sd">        ``p_value``.</span>
+<span class="sd">        The p-value is ``(1 + shuffles at least as large) / (1 + n_permutations)``.</span>
+<span class="sd">        With fewer than two labels or two positions the statistic is 0 and the</span>
+<span class="sd">        p-value 1.</span>
+<span class="sd">    """</span>
+    <span class="n">wells</span> <span class="o">=</span> <span class="n">_compound_wells_of_first_plates</span><span class="p">(</span><span class="n">experiment_design</span><span class="p">)</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">wells</span><span class="p">[</span><span class="n">COMPOUND</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">label_by_compound</span><span class="p">)</span>
+    <span class="n">labelled</span> <span class="o">=</span> <span class="n">wells</span><span class="p">[</span><span class="n">labels</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="n">labels</span><span class="p">[</span><span class="n">labels</span><span class="o">.</span><span class="n">notna</span><span class="p">()])</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">layout_indexes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">labelled</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"plate_layout"</span><span class="p">)</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="n">label_values</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">labelled</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">position_name</span><span class="p">,</span> <span class="n">positions</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">labelled</span><span class="p">[</span><span class="n">ROW</span><span class="p">])[</span><span class="mi">0</span><span class="p">]),</span>
+        <span class="p">(</span><span class="s2">"column"</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">labelled</span><span class="p">[</span><span class="n">COLUMN</span><span class="p">])[</span><span class="mi">0</span><span class="p">]),</span>
+    <span class="p">):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">label_values</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">positions</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>  <span class="c1"># noqa: PLR2004</span>
+            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">"position"</span><span class="p">:</span> <span class="n">position_name</span><span class="p">,</span>
+                    <span class="s2">"labelled_wells"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">labelled</span><span class="p">),</span>
+                    <span class="s2">"labels"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">label_values</span><span class="p">)),</span>
+                    <span class="s2">"statistic"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+                    <span class="s2">"null_mean"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+                    <span class="s2">"p_value"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">observed</span> <span class="o">=</span> <span class="n">_association</span><span class="p">(</span><span class="n">label_values</span><span class="p">,</span> <span class="n">positions</span><span class="p">)</span>
+        <span class="n">null</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n_permutations</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">draw</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_permutations</span><span class="p">):</span>
+            <span class="n">shuffled</span> <span class="o">=</span> <span class="n">label_values</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">layout_indexes</span><span class="p">:</span>
+                <span class="n">shuffled</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="n">shuffled</span><span class="p">[</span><span class="n">index</span><span class="p">])</span>
+            <span class="n">null</span><span class="p">[</span><span class="n">draw</span><span class="p">]</span> <span class="o">=</span> <span class="n">_association</span><span class="p">(</span><span class="n">shuffled</span><span class="p">,</span> <span class="n">positions</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"position"</span><span class="p">:</span> <span class="n">position_name</span><span class="p">,</span>
+                <span class="s2">"labelled_wells"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">labelled</span><span class="p">),</span>
+                <span class="s2">"labels"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">label_values</span><span class="p">)),</span>
+                <span class="s2">"statistic"</span><span class="p">:</span> <span class="n">observed</span><span class="p">,</span>
+                <span class="s2">"null_mean"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">null</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span>
+                <span class="s2">"p_value"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span>
+                    <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">null</span> <span class="o">&gt;=</span> <span class="n">observed</span> <span class="o">-</span> <span class="mf">1e-12</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">n_permutations</span><span class="p">)</span>
+                <span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">results</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="labels_from_platemaps">
+<a class="viewcode-back" href="../../python-api.html#cytodxrx.compound_placement.labels_from_platemaps">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">labels_from_platemaps</span><span class="p">(</span>
+    <span class="n">platemaps</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">],</span>
+    <span class="n">compound_column</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">label_column</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Read a label for each compound from a column of the platemaps.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    platemaps : mapping of str to pandas.DataFrame</span>
+<span class="sd">        The platemaps, as read by `cytodxrx.design.read_platemaps`.</span>
+<span class="sd">    compound_column : str</span>
+<span class="sd">        The compound column of the platemaps.</span>
+<span class="sd">    label_column : str</span>
+<span class="sd">        The column that holds the label, such as a pathway.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict of str to str</span>
+<span class="sd">        The label of every compound that has one.</span>
+<span class="sd">        A compound with two different labels is left out.</span>
+<span class="sd">    """</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">platemap</span><span class="p">[[</span><span class="n">compound_column</span><span class="p">,</span> <span class="n">label_column</span><span class="p">]]</span>
+            <span class="k">for</span> <span class="n">platemap</span> <span class="ow">in</span> <span class="n">platemaps</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">label_column</span> <span class="ow">in</span> <span class="n">platemap</span><span class="o">.</span><span class="n">columns</span>
+        <span class="p">],</span>
+        <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="n">pairs</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">()</span>
+    <span class="n">consistent</span> <span class="o">=</span> <span class="n">pairs</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">compound_column</span><span class="p">)[</span><span class="n">label_column</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="n">pairs</span><span class="p">[</span><span class="n">pairs</span><span class="p">[</span><span class="n">compound_column</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">consistent</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="n">compound_column</span><span class="p">],</span> <span class="n">pairs</span><span class="p">[</span><span class="n">label_column</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Way Science
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=361d8e53"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    </body>
+</html>

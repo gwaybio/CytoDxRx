@@ -1,0 +1,538 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "b338cfdb",
+   "metadata": {},
+   "source": [
+    "# Real plates: the cardiac validation plates\n",
+    "\n",
+    "Five 96-well plates of cardiac fibroblasts from the cardiac fibrosis rescue screen.\n",
+    "Failing and nonfailing cells with DMSO sit in their own columns; 15 compounds on failing cells fill the columns between.\n",
+    "The question for CytoDxRx: remove the position effects without removing the difference between failing and nonfailing cells.\n",
+    "\n",
+    "The profiles are not public yet. To run this notebook, point two variables at the data:\n",
+    "`CYTODXRX_CARDIAC_DIR` (the `cardiac_fibrosis_rescue_screen_profiling` repository, for its platemaps) and\n",
+    "`CYTODXRX_CARDIAC_VALIDATION_PROFILES` (the plates' uncorrected well-level profiles)."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "id": "10487a4b",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import os\n",
+    "import tempfile\n",
+    "from pathlib import Path\n",
+    "\n",
+    "import numpy as np\n",
+    "import pandas as pd\n",
+    "import yaml\n",
+    "\n",
+    "from cytodxrx.discover import discover_corrections\n",
+    "from cytodxrx.experiment_file import read_experiment_file\n",
+    "from cytodxrx.inspect_design import describe_inspection, inspect_experiment\n",
+    "from cytodxrx.plan.apply import apply_correction_plan\n",
+    "\n",
+    "platemap_dir = (\n",
+    "    Path(os.environ[\"CYTODXRX_CARDIAC_DIR\"]).resolve()\n",
+    "    / \"5.validation_plate_profiling/metadata/platemaps\"\n",
+    ")\n",
+    "profiles = pd.read_parquet(os.environ[\"CYTODXRX_CARDIAC_VALIDATION_PROFILES\"])\n",
+    "folder = Path(tempfile.mkdtemp())"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "48a17f05",
+   "metadata": {},
+   "source": [
+    "## The experiment file\n",
+    "\n",
+    "Each plate has its own platemap. The profiles keep only the plate, the well and the features; the platemaps hold the rest.\n",
+    "`biology_columns` says what is biology besides the compound: here the cell type, the contrast the plates were made to measure."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "25d0ea85",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "plates = sorted(profiles[\"Metadata_Plate\"].unique())\n",
+    "pd.DataFrame({\"plate\": plates, \"platemap\": [f\"{p}_platemap\" for p in plates]}).to_csv(\n",
+    "    folder / \"barcode_platemap.csv\", index=False\n",
+    ")\n",
+    "metadata = [c for c in profiles if c.startswith(\"Metadata_\")]\n",
+    "profiles.drop(columns=set(metadata) - {\"Metadata_Plate\", \"Metadata_Well\"}).to_parquet(\n",
+    "    folder / \"profiles.parquet\", index=False\n",
+    ")\n",
+    "\n",
+    "experiment = {\n",
+    "    \"cytodxrx_experiment\": 1,\n",
+    "    \"plate_format\": 96,\n",
+    "    \"barcode_file\": \"barcode_platemap.csv\",\n",
+    "    \"platemap_dir\": str(platemap_dir),\n",
+    "    \"barcode_columns\": {\"plate\": \"plate\", \"platemap\": \"platemap\"},\n",
+    "    \"platemap_columns\": {\n",
+    "        \"well\": \"well_position\",\n",
+    "        \"compound\": \"treatment\",\n",
+    "        \"control_values\": [\"DMSO\"],\n",
+    "    },\n",
+    "    \"profiles\": \"profiles.parquet\",\n",
+    "    \"biology_columns\": [\"cell_type\"],\n",
+    "}\n",
+    "(folder / \"experiment.yaml\").write_text(yaml.safe_dump(experiment, sort_keys=False))\n",
+    "experiment_file = read_experiment_file(folder / \"experiment.yaml\")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "f993fafc",
+   "metadata": {},
+   "source": [
+    "## 1. Inspect\n",
+    "\n",
+    "Which position effects can this design separate from biology? This reads only the platemaps."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "d13e8ae4",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "5 plates of 8 x 12 wells, 5 platemaps, 5 plate layouts\n",
+      "15 compounds, 0 at one well position\n",
+      "\n",
+      "position effect            grade\n",
+      "control_column_offset      not_identifiable\n",
+      "control_interior_offset    not_identifiable\n",
+      "tilt                       by_design\n",
+      "row_parity                 by_design\n",
+      "column_parity              by_design\n",
+      "edge                       not_identifiable\n",
+      "row_effect                 by_design\n",
+      "column_effect              not_identifiable\n",
+      "quadrant                   by_design\n",
+      "local_spatial              not_identifiable\n",
+      "\n",
+      "control wells differ in: cell_type, heart_failure_type, heart_number\n",
+      "plate layouts in identifier order: none\n",
+      "\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(describe_inspection(inspect_experiment(experiment_file)))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "f0d3ab48",
+   "metadata": {},
+   "source": [
+    "The control columns hold different cells (failing in some, nonfailing in others), so lining them up would remove the difference between the cell types: **not identifiable**.\n",
+    "DMSO and compounds on failing cells sit in every row, so the tilt can be estimated from the same biology in different rows: **by design**."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "c9ea76e9",
+   "metadata": {},
+   "source": [
+    "## 2. Discover"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "e4f841c9",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>artifact</th>\n",
+       "      <th>p-value</th>\n",
+       "      <th>identifiability</th>\n",
+       "      <th>status</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>control_column_offset</td>\n",
+       "      <td>0.005</td>\n",
+       "      <td>not_identifiable</td>\n",
+       "      <td>rejected</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>control_interior_offset</td>\n",
+       "      <td>1.000</td>\n",
+       "      <td>not_identifiable</td>\n",
+       "      <td>rejected</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>tilt</td>\n",
+       "      <td>0.005</td>\n",
+       "      <td>by_design</td>\n",
+       "      <td>proposed</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "                  artifact  p-value   identifiability    status\n",
+       "0    control_column_offset    0.005  not_identifiable  rejected\n",
+       "1  control_interior_offset    1.000  not_identifiable  rejected\n",
+       "2                     tilt    0.005         by_design  proposed"
+      ]
+     },
+     "execution_count": 4,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "result = discover_corrections(experiment_file, folder / \"out\")\n",
+    "pd.DataFrame(\n",
+    "    [\n",
+    "        {\n",
+    "            \"artifact\": e.technical_artifact,\n",
+    "            \"p-value\": e.evidence[\"p_value\"],\n",
+    "            \"identifiability\": e.identifiability,\n",
+    "            \"status\": e.status,\n",
+    "        }\n",
+    "        for e in result.plan.entries\n",
+    "    ]\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "fd183fd6",
+   "metadata": {},
+   "source": [
+    "The control columns do differ (p = 0.005), but they differ because they hold different cells, so the correction is rejected.\n",
+    "The tilt is found and proposed.\n",
+    "\n",
+    "## 3. Review\n",
+    "\n",
+    "A person reads `out/report.html` and approves or rejects each proposal in `out/correction_plan.yaml`. Here we approve the tilt."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "id": "f69e1d5e",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "plan = folder / \"out\" / \"correction_plan.yaml\"\n",
+    "_ = plan.write_text(plan.read_text().replace(\"status: proposed\", \"status: approved\"))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "1be2b77b",
+   "metadata": {},
+   "source": [
+    "## 4. Apply"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "id": "6db1546e",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/plain": [
+       "['tilt']"
+      ]
+     },
+     "execution_count": 6,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "corrected, provenance = apply_correction_plan(plan, result.profiles)\n",
+    "[entry[\"technical_artifact\"] for entry in provenance[\"applied\"]]"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "debba229",
+   "metadata": {},
+   "source": [
+    "## Did it work?\n",
+    "\n",
+    "Two checks, on every feature weighted equally:\n",
+    "\n",
+    "- **row share**: the share of each plate's variance that lies between its rows. Rows hold the same biology, so what lies between them is position.\n",
+    "- **cell-type contrast**: mean failing DMSO minus mean nonfailing DMSO, per feature. It must stay as it was."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 7,
+   "id": "b464712f",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>before</th>\n",
+       "      <th>after</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>row share</th>\n",
+       "      <td>0.204</td>\n",
+       "      <td>0.118</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>contrast kept (size)</th>\n",
+       "      <td>1.000</td>\n",
+       "      <td>1.000</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>contrast kept (correlation)</th>\n",
+       "      <td>1.000</td>\n",
+       "      <td>1.000</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "                             before  after\n",
+       "row share                     0.204  0.118\n",
+       "contrast kept (size)          1.000  1.000\n",
+       "contrast kept (correlation)   1.000  1.000"
+      ]
+     },
+     "execution_count": 7,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "features = result.run.features\n",
+    "platemaps = pd.concat(pd.read_csv(p) for p in platemap_dir.glob(\"*_platemap.csv\"))\n",
+    "platemaps = platemaps.rename(\n",
+    "    columns={\"plate_barcode\": \"Metadata_Plate\", \"well_position\": \"Metadata_Well\"}\n",
+    ")\n",
+    "scale = result.profiles[features].std().replace(0, 1)\n",
+    "\n",
+    "\n",
+    "def row_share(wells: pd.DataFrame) -> float:\n",
+    "    \"\"\"Mean over features of the within-plate variance share between rows.\"\"\"\n",
+    "    values = wells[features] / scale\n",
+    "    values = values - values.groupby(wells[\"Metadata_Plate\"]).transform(\"mean\")\n",
+    "    row = wells[\"Metadata_Plate\"] + wells[\"Metadata_Well\"].str[0]\n",
+    "    between = values.groupby(row).transform(\"mean\") ** 2\n",
+    "    return float((between.sum() / (values**2).sum()).mean())\n",
+    "\n",
+    "\n",
+    "def contrast(wells: pd.DataFrame) -> pd.Series:\n",
+    "    \"\"\"Mean failing DMSO minus mean nonfailing DMSO, per feature.\"\"\"\n",
+    "    dmso = wells.merge(platemaps, on=[\"Metadata_Plate\", \"Metadata_Well\"]).query(\n",
+    "        \"treatment == 'DMSO'\"\n",
+    "    )\n",
+    "    means = dmso.groupby(\"cell_type\")[features].mean()\n",
+    "    return means.loc[\"failing\"] - means.loc[\"nonfailing\"]\n",
+    "\n",
+    "\n",
+    "def checks(wells: pd.DataFrame) -> dict[str, float]:\n",
+    "    before = contrast(result.profiles)\n",
+    "    after = contrast(wells)\n",
+    "    return {\n",
+    "        \"row share\": round(row_share(wells), 3),\n",
+    "        \"contrast kept (size)\": round(\n",
+    "            np.linalg.norm(after) / np.linalg.norm(before), 3\n",
+    "        ),\n",
+    "        \"contrast kept (correlation)\": round(np.corrcoef(before, after)[0, 1], 3),\n",
+    "    }\n",
+    "\n",
+    "\n",
+    "pd.DataFrame({\"before\": checks(result.profiles), \"after\": checks(corrected)})"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "91323a77",
+   "metadata": {},
+   "source": [
+    "The tilt correction removes much of the row effect, and the cell-type contrast is untouched.\n",
+    "\n",
+    "## Why name the biology\n",
+    "\n",
+    "Run the same plates again, claiming that nothing besides the compound is biology (`biology_columns: []`)."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 8,
+   "id": "dfb64250",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "['control_column_offset', 'tilt']\n"
+     ]
+    },
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>after, no biology named</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>row share</th>\n",
+       "      <td>0.121</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>contrast kept (size)</th>\n",
+       "      <td>0.000</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>contrast kept (correlation)</th>\n",
+       "      <td>0.970</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "                             after, no biology named\n",
+       "row share                                      0.121\n",
+       "contrast kept (size)                           0.000\n",
+       "contrast kept (correlation)                    0.970"
+      ]
+     },
+     "execution_count": 8,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "experiment[\"biology_columns\"] = []\n",
+    "(folder / \"experiment.yaml\").write_text(yaml.safe_dump(experiment, sort_keys=False))\n",
+    "careless = discover_corrections(\n",
+    "    read_experiment_file(folder / \"experiment.yaml\"), folder / \"careless\"\n",
+    ")\n",
+    "careless_plan = folder / \"careless\" / \"correction_plan.yaml\"\n",
+    "_ = careless_plan.write_text(\n",
+    "    careless_plan.read_text().replace(\"status: proposed\", \"status: approved\")\n",
+    ")\n",
+    "careless_corrected, careless_provenance = apply_correction_plan(\n",
+    "    careless_plan, careless.profiles\n",
+    ")\n",
+    "print([entry[\"technical_artifact\"] for entry in careless_provenance[\"applied\"]])\n",
+    "pd.DataFrame({\"after, no biology named\": checks(careless_corrected)})"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "dc4a67ee",
+   "metadata": {},
+   "source": [
+    "Without the cell type, the control columns look like the same DMSO, so CytoDxRx lines them up, and the difference between failing and nonfailing cells is gone.\n",
+    "CytoDxRx cannot tell a hypothesis from a platemap: naming the biology in `biology_columns` is what keeps it."
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.14.5"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
