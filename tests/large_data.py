@@ -8,6 +8,10 @@ cache folder, as an experiment file that `cytodxrx.experiment_file` can read.
   pilot, which share one compound platemap. The profiles (about 7 MB each) come
   from the Cell Painting Gallery and the platemaps from the CPJUMP1 repository.
   They are downloaded only when ``CYTODXRX_LARGE_DATA=1``.
+- **CPJUMP1 recovery plates** (public): the A549 compound plates BR00117015,
+  BR00117016, BR00117017 and BR00117019, of the same platemap, for a test that
+  plants a known control-to-interior offset. Downloaded with the pilot; each
+  file's SHA-256 is pinned in ``CPJUMP1_RECOVERY_DIGESTS``.
 - **Cardiac fibrosis screen** (not yet public): the 44 plates (11 platemaps) of
   the screen, from the cached well medians of its position correction, and the
   five validation plates, from their uncorrected well-level profiles. The
@@ -21,6 +25,8 @@ cache folder, as an experiment file that `cytodxrx.experiment_file` can read.
 The cache folder is ``CYTODXRX_DATA_DIR``, by default ``~/.cache/cytodxrx``.
 """
 
+import dataclasses
+import hashlib
 import os
 import urllib.request
 from pathlib import Path
@@ -56,6 +62,15 @@ CPJUMP1_PLATEMAPS = (
     "2020_11_04_CPJUMP1/"
 )
 CPJUMP1_PLATEMAP = "JUMP-Target-1_compound_platemap"
+CPJUMP1_RECOVERY_DIGESTS = {
+    "BR00117015": "65588a3f07d451d45f2d53f6f461fc6656b9fea88f4ebed181943c694a2f309c",
+    "BR00117016": "db0caf7d355097ef480bea7d6b1f6dabc11dc4e059d227f6e30b212024318e60",
+    "BR00117017": "2492f32e3616eb1cbf1c93a2b24bc1c970fc989f4f629ed908f075d321cf8b28",
+    "BR00117019": "330f4a3370d8296ea6bff3834f99c7887cda7cd8f80c7aef9d32110ae435b809",
+}
+# the column of the platemap left to its DMSO wells: it holds five, and eleven
+# compounds that the recovery plates leave out
+CPJUMP1_RECOVERY_COLUMN = 17
 
 
 def _fetch(url: str, target: Path) -> Path:
@@ -75,43 +90,60 @@ def _write_experiment_file(folder: Path, contents: dict) -> Path:
     return path
 
 
-def cpjump1_experiment() -> Path:
-    """Download the two CPJUMP1 compound plates and write their experiment file.
-
-    Returns
-    -------
-    pathlib.Path
-        The experiment file. DMSO wells have no ``broad_sample``.
-    """
-    folder = DATA_DIR / "cpjump1"
-    platemaps = folder / "platemaps"
+def _cpjump1_platemap(folder: Path) -> pd.DataFrame:
+    """Download the CPJUMP1 compound platemap; return it with its barcodes."""
     barcodes = _fetch(
-        CPJUMP1_PLATEMAPS + "barcode_platemap.csv", folder / "barcodes.csv"
+        CPJUMP1_PLATEMAPS + "barcode_platemap.csv",
+        DATA_DIR / "cpjump1" / "barcodes.csv",
     )
     platemap_text = _fetch(
         CPJUMP1_PLATEMAPS + f"platemap/{CPJUMP1_PLATEMAP}.txt",
-        folder / f"{CPJUMP1_PLATEMAP}.txt",
+        DATA_DIR / "cpjump1" / f"{CPJUMP1_PLATEMAP}.txt",
     )
-    platemaps.mkdir(parents=True, exist_ok=True)
-    pd.read_csv(platemap_text, sep="\t").to_csv(
-        platemaps / f"{CPJUMP1_PLATEMAP}.csv", index=False
-    )
-    table = pd.read_csv(barcodes)
-    table[table["Assay_Plate_Barcode"].isin(CPJUMP1_PLATES)].to_csv(
-        folder / "barcode_platemap.csv", index=False
-    )
+    folder.mkdir(parents=True, exist_ok=True)
+    pd.read_csv(barcodes).to_csv(folder / "barcodes.csv", index=False)
+    return pd.read_csv(platemap_text, sep="\t")
+
+
+def _cpjump1_profiles(
+    plates: tuple[str, ...], digests: dict | None = None
+) -> pd.DataFrame:
+    """Download CPJUMP1 well profiles: plate, well and numeric features."""
     profiles = []
-    for plate in CPJUMP1_PLATES:
-        raw = _fetch(CPJUMP1_PROFILES.format(plate=plate), folder / f"{plate}.csv.gz")
+    for plate in plates:
+        raw = _fetch(
+            CPJUMP1_PROFILES.format(plate=plate),
+            DATA_DIR / "cpjump1" / f"{plate}.csv.gz",
+        )
+        if digests is not None:
+            digest = hashlib.sha256(raw.read_bytes()).hexdigest()
+            if digest != digests[plate]:
+                msg = f"{raw} has SHA-256 {digest}, expected {digests[plate]}"
+                raise ValueError(msg)
         profiles.append(pd.read_csv(raw))
     combined = pd.concat(profiles, ignore_index=True)
     if "Metadata_Plate" not in combined:
         combined["Metadata_Plate"] = combined["Metadata_Assay_Plate_Barcode"]
     metadata = [column for column in combined if column.startswith("Metadata_")]
     features = combined.drop(columns=metadata).select_dtypes("number")
-    combined[["Metadata_Plate", "Metadata_Well"]].join(features).to_parquet(
-        folder / "profiles.parquet", index=False
+    return combined[["Metadata_Plate", "Metadata_Well"]].join(features)
+
+
+def _write_cpjump1_experiment(
+    folder: Path,
+    plates: tuple[str, ...],
+    platemap: pd.DataFrame,
+    profiles: pd.DataFrame,
+) -> Path:
+    """Write a CPJUMP1 dataset's platemap, barcodes, profiles and experiment file."""
+    platemaps = folder / "platemaps"
+    platemaps.mkdir(parents=True, exist_ok=True)
+    platemap.to_csv(platemaps / f"{CPJUMP1_PLATEMAP}.csv", index=False)
+    table = pd.read_csv(folder / "barcodes.csv")
+    table[table["Assay_Plate_Barcode"].isin(plates)].to_csv(
+        folder / "barcode_platemap.csv", index=False
     )
+    profiles.to_parquet(folder / "profiles.parquet", index=False)
     return _write_experiment_file(
         folder,
         {
@@ -131,6 +163,102 @@ def cpjump1_experiment() -> Path:
             "biology_columns": [],
         },
     )
+
+
+def cpjump1_experiment() -> Path:
+    """Download the two CPJUMP1 compound plates and write their experiment file.
+
+    Returns
+    -------
+    pathlib.Path
+        The experiment file. DMSO wells have no ``broad_sample``.
+    """
+    folder = DATA_DIR / "cpjump1"
+    platemap = _cpjump1_platemap(folder)
+    profiles = _cpjump1_profiles(CPJUMP1_PLATES)
+    return _write_cpjump1_experiment(folder, CPJUMP1_PLATES, platemap, profiles)
+
+
+@dataclasses.dataclass(frozen=True)
+class RecoveryPlates:
+    """The CPJUMP1 recovery plates, with or without a planted offset.
+
+    Attributes
+    ----------
+    experiment : pathlib.Path
+        The experiment file of the plates as CytoDxRx reads them.
+    unspiked : pandas.DataFrame
+        The same profiles before the offset was planted.
+    spread : pandas.DataFrame
+        Plates by features: the standard deviation of each plate's interior
+        DMSO wells, the unit of the planted offset.
+    outer : pandas.Series
+        Whether each row of ``unspiked`` is a DMSO well of the recovery column.
+    interior : pandas.Series
+        Whether each row of ``unspiked`` is a DMSO well among the compounds.
+    """
+
+    experiment: Path
+    unspiked: pd.DataFrame
+    spread: pd.DataFrame
+    outer: pd.Series
+    interior: pd.Series
+
+
+def cpjump1_recovery_experiment(
+    folder: Path, offset: float = 0.0, *, interior_controls: bool = True
+) -> RecoveryPlates:
+    """Write the four CPJUMP1 A549 plates with a known control-to-interior offset.
+
+    Column 17 of the platemap keeps only its five DMSO wells, so it is a column
+    without compounds whose controls sit among the compounds' DMSO wells. Its
+    DMSO wells are moved by ``offset`` times each plate's spread of the
+    interior DMSO wells, in every feature.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Where to write the dataset.
+    offset : float, optional
+        The planted offset, in spread units.
+    interior_controls : bool, optional
+        False drops the DMSO wells among the compounds, so the outer column has
+        nothing to be matched to.
+
+    Returns
+    -------
+    RecoveryPlates
+        The experiment file, and the profiles before the offset.
+    """
+    plates = tuple(CPJUMP1_RECOVERY_DIGESTS)
+    platemap = _cpjump1_platemap(folder)
+    in_column = platemap["well_position"].str[1:].astype(int) == CPJUMP1_RECOVERY_COLUMN
+    dmso = platemap["broad_sample"].isna()
+    outer_wells = platemap.loc[dmso & in_column, "well_position"]
+    interior_wells = platemap.loc[dmso & ~in_column, "well_position"]
+    keep = dmso | ~in_column
+    if not interior_controls:
+        keep &= ~(dmso & ~in_column)
+
+    full = _cpjump1_profiles(plates, CPJUMP1_RECOVERY_DIGESTS)
+    features = [c for c in full if not c.startswith("Metadata_")]
+    # the unit: each plate's spread over all its interior DMSO wells, the same
+    # whether or not those wells are kept
+    spread = (
+        full[full["Metadata_Well"].isin(interior_wells)]
+        .groupby("Metadata_Plate")[features]
+        .std()
+    )
+    platemap = platemap[keep]
+    profiles = full[full["Metadata_Well"].isin(platemap["well_position"])]
+    profiles = profiles.reset_index(drop=True)
+    outer = profiles["Metadata_Well"].isin(outer_wells)
+    spiked = profiles.copy()
+    shift = spread.loc[spiked.loc[outer, "Metadata_Plate"]].to_numpy() * offset
+    spiked.loc[outer, features] = spiked.loc[outer, features].to_numpy() + shift
+    experiment = _write_cpjump1_experiment(folder, plates, platemap, spiked)
+    interior = profiles["Metadata_Well"].isin(interior_wells)
+    return RecoveryPlates(experiment, profiles, spread, outer, interior)
 
 
 def cardiac_validation_experiment(folder: Path) -> Path:

@@ -66,11 +66,20 @@ What the benchmark shows:
 
 Weaknesses it finds:
 
-- **A small control-column offset is not helped.** Control-column alignment maps each control column onto the plate's pooled controls, so half of a plate-specific offset of one column stays in all of that plate's controls; the control-to-interior offset then removes it only as far as eight interior controls per plate support. At size 1 the share left is 1.81, against 1.70 without correction, and specificity is 0.95 against 0.97 (AUC 0.99 for both). At size 2 the share left falls from 0.93 to 0.71.
+- **A small control-column offset is not helped.** Control-column alignment maps each control column onto the plate's pooled controls, so half of a plate-specific offset of one column stays in all of that plate's controls; the control-to-interior offset then removes it only as far as eight interior controls per plate support. Averaged over hit rates, at size 1 the share left is 1.81, against 1.70 without correction, and specificity is 0.95 against 0.97 (AUC 0.99 for both). At size 2 the share left falls from 0.93 to 0.71.
 - **Shrinkage halves, but does not remove, the noise of a few interior controls.** The plate-to-plate variance is estimated from few wells per plate and is often above 0, so a plate without an offset still moves by about half its own noise (`tests/test_corrections.py`).
 - **Cell count is found in 4 of 100 screens with a planted tilt of 0.5**, where the simulated counts are pure noise. That is above the 1% significance level, though 4 of 100 can happen by chance (a chance of about 2%).
 
 The control-to-interior offset was matched layout by layout until this benchmark showed that pooling a layout's replicate plates, which differ in level and scale, made it worse than no correction (share left 0.74 to 1.34 at size 2, and never found at size 1).
+
+## On real profiles
+
+The simulation plants artifacts on noise. To check that the control-to-interior offset is also recovered on real profiles, `tests/test_large_data.py` plants one on four public CPJUMP1 A549 plates (BR00117015, BR00117016, BR00117017 and BR00117019, one platemap, with each file's SHA-256 pinned):
+
+- Column 17 keeps only its five DMSO wells per plate; its eleven compound wells are left out, so it is a column without compounds whose control also sits among the compounds (59 interior DMSO wells per plate).
+- Its DMSO wells are moved by 2 spreads of the plate's interior DMSO, in every feature.
+- After discover and apply with the defaults, the outer wells are 0.53 spreads (root mean square) from where they were before the offset: 2 without correction, and 0.63 when each plate's own median difference of outer and interior DMSO is subtracted. No other well moves.
+- Without the planted offset, the test finds none (p = 0.075) and nothing is proposed; without DMSO among the compounds, the offset is graded not identifiable.
 
 ## Rerun
 

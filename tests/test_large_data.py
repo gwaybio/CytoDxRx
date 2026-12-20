@@ -19,9 +19,11 @@ from large_data import (
     LARGE_DATA,
     SCREEN_WELL_MEDIANS,
     VALIDATION_PROFILES,
+    RecoveryPlates,
     cardiac_screen_experiment,
     cardiac_validation_experiment,
     cpjump1_experiment,
+    cpjump1_recovery_experiment,
 )
 
 from cytodxrx.discover import discover_corrections
@@ -200,3 +202,93 @@ def test_cpjump1_plates_get_no_correction(tmp_path: Path) -> None:
         assert entries[artifact].status == "rejected", artifact
         assert not result.run.result(artifact).evidence.tested, artifact
     assert all(entry.status == "rejected" for entry in result.plan.entries)
+
+
+def _recover_interior_offset(
+    folder: Path, offset: float, *, interior_controls: bool = True
+) -> tuple[RecoveryPlates, dict, np.ndarray, np.ndarray]:
+    """Plant an offset on the recovery plates, discover, and apply what is proposed.
+
+    Returns the plates, the plan entries by artifact, and the spiked and the
+    corrected values, both in the row order of ``plates.unspiked``.
+    """
+    plates = cpjump1_recovery_experiment(
+        folder, offset, interior_controls=interior_controls
+    )
+    result = discover_corrections(
+        read_experiment_file(plates.experiment), folder / "out"
+    )
+    corrected, _ = apply_correction_plan(
+        _approve_proposed(folder / "out"), result.profiles
+    )
+    rows = pd.MultiIndex.from_frame(plates.unspiked[KEY])
+    features = list(plates.spread.columns)
+
+    def aligned(profiles: pd.DataFrame) -> np.ndarray:
+        return profiles.set_index(KEY).loc[rows, features].to_numpy()
+
+    entries = {e.technical_artifact: e for e in result.plan.entries}
+    return plates, entries, aligned(result.profiles), aligned(corrected)
+
+
+def _rms_error_of_outer_wells(plates: RecoveryPlates, values: np.ndarray) -> float:
+    """RMS difference of the outer DMSO from the unspiked plates, in spreads."""
+    outer = plates.outer.to_numpy()
+    spread = plates.spread.loc[plates.unspiked.loc[outer, "Metadata_Plate"]].to_numpy()
+    unspiked = plates.unspiked.loc[outer, list(plates.spread.columns)].to_numpy()
+    usable = spread > 0
+    error = (values[outer] - unspiked)[usable] / spread[usable]
+    return float(np.sqrt(np.mean(error**2)))
+
+
+@pytest.mark.skipif(not LARGE_DATA, reason="set CYTODXRX_LARGE_DATA=1 to download")
+def test_cpjump1_interior_offset_is_recovered(tmp_path: Path) -> None:
+    # Four A549 plates of one platemap, with column 17 left to its five DMSO
+    # wells, which are moved by 2 spreads of the plate's interior DMSO in every
+    # feature. That column holds no compounds, so the interior offset can be
+    # fitted from the DMSO wells among the compounds. Corrected, the outer wells
+    # are 0.53 spreads (RMS) from where they were before the offset: 2 without
+    # correction, 0.63 when each plate's own median difference of outer and
+    # interior DMSO is subtracted. No other well moves.
+    plates, entries, spiked, corrected = _recover_interior_offset(tmp_path, 2.0)
+    assert entries["control_interior_offset"].identifiability == "by_design"
+    assert entries["control_interior_offset"].status == "proposed"
+    assert entries["control_column_offset"].status == "rejected"
+    assert entries["tilt"].status == "rejected"
+
+    outer, interior = plates.outer.to_numpy(), plates.interior.to_numpy()
+    unspiked = plates.unspiked[list(plates.spread.columns)].to_numpy()
+    assert np.array_equal(corrected[~outer], unspiked[~outer])
+    assert _rms_error_of_outer_wells(plates, spiked) == pytest.approx(2.0)
+
+    own_median = spiked.copy()
+    plate = plates.unspiked["Metadata_Plate"].to_numpy()
+    for name in dict.fromkeys(plate):
+        on_plate = plate == name
+        own_median[on_plate & outer] -= np.median(
+            spiked[on_plate & outer], axis=0
+        ) - np.median(spiked[on_plate & interior], axis=0)
+    error = _rms_error_of_outer_wells(plates, corrected)
+    assert error < 0.6
+    assert error < _rms_error_of_outer_wells(plates, own_median)
+
+
+@pytest.mark.skipif(not LARGE_DATA, reason="set CYTODXRX_LARGE_DATA=1 to download")
+@pytest.mark.parametrize(
+    ("offset", "interior_controls", "identifiability"),
+    [(0.0, True, "by_design"), (2.0, False, "not_identifiable")],
+    ids=["no offset", "no interior controls"],
+)
+def test_cpjump1_interior_offset_is_left_alone_without_evidence(
+    tmp_path: Path, offset: float, interior_controls: bool, identifiability: str
+) -> None:
+    # Without a planted offset the test finds none (p = 0.075); without DMSO
+    # among the compounds the outer column has nothing to be matched to. Either
+    # way nothing is proposed and every well stays as it was.
+    _, entries, spiked, corrected = _recover_interior_offset(
+        tmp_path, offset, interior_controls=interior_controls
+    )
+    entry = entries["control_interior_offset"]
+    assert entry.identifiability == identifiability
+    assert entry.status == "rejected"
+    assert np.array_equal(corrected, spiked)
