@@ -328,6 +328,26 @@ def test_detection_uses_only_the_groups_the_fit_corrects() -> None:
     assert sum("plate Q" in note for note in fitted.notes) == 4
 
 
+def test_the_interior_offset_test_does_not_depend_on_plate_scale() -> None:
+    # Plate P's eight outer DMSO wells are 2 above its eight interior DMSO wells;
+    # plate Q has no offset. Multiplying Q by 1,000 changes nothing within either
+    # plate, so the statistic must not change (with one spread per feature over
+    # both plates, Q's noise drowned out P's offset).
+    rng = np.random.default_rng(0)
+    plates = ["P"] * 17 + ["Q"] * 17
+    roles = (["control"] * 16 + ["compound"]) * 2
+    columns = ([2] * 8 + [6] * 9) * 2
+    context = _context(plates, roles, columns)
+    noise = rng.normal(size=34)
+    offset = np.where((np.array(plates) == "P") & (np.array(columns) == 2), 2.0, 0)
+    values = (noise + offset)[:, None]
+    rescaled = values * np.where(np.array(plates) == "Q", 1000.0, 1.0)[:, None]
+    correction = ControlInteriorMatching()
+    statistic = correction.detect(values, context).statistic
+    assert correction.detect(rescaled, context).statistic == pytest.approx(statistic)
+    assert found(correction.detect(rescaled, context))
+
+
 def test_without_shared_controls_the_interior_offset_is_not_fitted() -> None:
     context = _context(
         ["P"] * 6, ["control", "control"] + ["compound"] * 4, [2, 2, 5, 5, 6, 6]

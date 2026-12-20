@@ -187,6 +187,34 @@ class ControlColumnAlignment(Correction):
 _REFERENCES = ("controls", "compounds")
 
 
+def _standardize_within_blocks(values: np.ndarray, block: np.ndarray) -> np.ndarray:
+    """Scale each feature to unit spread within each block of wells.
+
+    Parameters
+    ----------
+    values : numpy.ndarray
+        Wells by features.
+    block : numpy.ndarray
+        The block of each well.
+
+    Returns
+    -------
+    numpy.ndarray
+        The values divided, block by block, by each feature's standard
+        deviation over the block's wells; a feature constant in a block is 0
+        there.
+    """
+    standardized = np.zeros_like(values, dtype=float)
+    for label in dict.fromkeys(block):
+        rows = block == label
+        spread = values[rows].std(axis=0)
+        varies = spread > 0
+        standardized[np.ix_(rows, varies)] = (
+            values[np.ix_(rows, varies)] / spread[varies]
+        )
+    return standardized
+
+
 def _outer_wells(context: CorrectionContext) -> np.ndarray:
     """Wells in use in a column that holds no compound on any plate."""
     in_use = context.role != "empty"
@@ -292,6 +320,9 @@ class ControlInteriorMatching(Correction):
         between the outer wells and their interior reference, averaged over
         features; the two labels are shuffled within each block: plate, control
         and kind of cells with ``controls``, plate layout with ``compounds``.
+        With ``controls``, each feature is first scaled to unit spread within
+        each block, so a plate's weight does not depend on its scale; with
+        ``compounds``, by one spread per feature over all the wells compared.
 
         Parameters
         ----------
@@ -324,9 +355,14 @@ class ControlInteriorMatching(Correction):
             if self.reference == "controls"
             else context.plate_layout.astype(str)
         )
-        scale = values[wells].std(axis=0)
-        usable = scale > 0
-        standardized = values[np.ix_(wells, usable)] / scale[usable]
+        if self.reference == "controls":
+            # each feature is scaled within each block (plate, control and kind),
+            # over all its wells whatever their label, so that every plate weighs
+            # the same whatever its spread, as in the fit and the shuffle
+            standardized = _standardize_within_blocks(values[wells], block[wells])
+        else:
+            scale = values[wells].std(axis=0)
+            standardized = values[np.ix_(wells, scale > 0)] / scale[scale > 0]
         return between_group_share_test(
             standardized,
             is_outer,
