@@ -1,0 +1,25 @@
+screen,fit,n_features,active_fraction,effect_size,compound_noise,noise_growth,log_count_sd,plate_scale_sd,tilt,control_column_offset,control_interior_offset,cell_count
+cardiac screen,"first half, fitted",9,0.977,1.506,0.853,1.075,0.368,0.456,0.704,0.0,0.0,0.937
+cardiac screen,"second half, fitted",6,0.966,1.48,0.75,1.988,0.37,0.546,0.632,0.0,0.0,0.978
+cardiac screen,"first half, calibrated",9,1.0,1.375,0.205,1.741,0.368,0.456,0.551,0.0,0.0,0.912
+cardiac screen,"simulated second half 0, fitted",8,0.988,1.466,0.9,0.049,0.336,0.445,0.77,0.0,0.0,1.014
+cardiac screen,"simulated second half 1, fitted",7,0.988,1.429,0.936,0.059,0.367,0.509,0.838,0.0,0.0,0.774
+cardiac screen,"simulated second half 2, fitted",8,0.984,1.615,1.117,0.086,0.351,0.504,1.096,0.0,0.0,1.186
+CPJUMP1 A549,"first half, fitted",6,0.962,1.572,0.757,0.17,0.25,0.164,0.0,0.0,0.0,0.0
+CPJUMP1 A549,"second half, fitted",6,0.907,1.6,0.754,0.107,0.25,0.263,0.0,0.0,0.0,0.0
+CPJUMP1 A549,"first half, calibrated",6,1.0,1.655,0.697,0.262,0.25,0.164,0.0,0.0,0.0,0.0
+CPJUMP1 A549,"simulated second half 0, fitted",6,0.945,1.536,0.839,0.042,0.283,0.179,0.0,0.0,0.0,0.0
+CPJUMP1 A549,"simulated second half 1, fitted",6,0.942,1.537,0.811,0.007,0.225,0.051,0.0,0.0,0.0,0.0
+CPJUMP1 A549,"simulated second half 2, fitted",6,0.972,1.556,0.751,0.151,0.235,0.172,0.0,0.0,0.0,0.3
+pccma CHP-134,"first half, fitted",8,0.492,0.95,0.84,0.632,0.295,0.613,0.521,2.915,0.0,0.511
+pccma CHP-134,"second half, fitted",8,0.448,0.87,0.845,1.148,0.256,0.644,0.651,3.442,0.0,0.698
+pccma CHP-134,"first half, calibrated",8,0.587,0.999,0.734,0.837,0.295,0.613,0.41,3.33,0.0,0.474
+pccma CHP-134,"simulated second half 0, fitted",8,0.552,0.901,0.797,0.693,0.299,0.682,0.443,2.782,0.0,0.3
+pccma CHP-134,"simulated second half 1, fitted",8,0.545,0.902,0.825,0.751,0.274,0.6,0.549,3.029,0.0,0.29
+pccma CHP-134,"simulated second half 2, fitted",8,0.571,0.924,0.796,0.702,0.277,0.551,0.416,3.272,0.0,0.509
+pccma SK-N-AS,"first half, fitted",6,0.568,1.134,0.589,1.303,0.211,0.412,0.7,3.077,0.0,5.698
+pccma SK-N-AS,"second half, fitted",6,0.658,1.085,0.569,2.191,0.204,0.391,0.596,3.335,0.0,6.187
+pccma SK-N-AS,"first half, calibrated",6,0.885,0.876,0.232,1.924,0.211,0.412,0.655,3.478,0.0,6.345
+pccma SK-N-AS,"simulated second half 0, fitted",3,0.199,1.339,0.823,0.664,0.209,0.32,0.651,3.04,0.0,5.9
+pccma SK-N-AS,"simulated second half 1, fitted",3,0.086,1.965,0.88,0.564,0.203,0.556,0.615,2.778,0.0,8.325
+pccma SK-N-AS,"simulated second half 2, fitted",5,0.526,0.99,0.734,0.626,0.22,0.394,0.795,2.863,0.0,3.485

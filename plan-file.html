@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Single cells and large files" href="single-cells.html"><link rel="prev" title="The statistics of CytoDxRx" href="statistics.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="The report" href="report.html"><link rel="prev" title="Plate design" href="design.html">
         <link rel="prefetch" href="_static/with-text-for-light-bg.svg" as="image">
         <link rel="prefetch" href="_static/with-text-for-dark-bg.svg" as="image">
 
@@ -210,7 +210,12 @@
 <li class="toctree-l1"><a class="reference internal" href="artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Plate design</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -259,10 +264,11 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="the-correction-plan-file">
 <h1>The correction plan file<a class="headerlink" href="#the-correction-plan-file" title="Link to this heading">¶</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">discover</span></code> writes a correction plan file, <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code>, next to the correction tables (<code class="docutils literal notranslate"><span class="pre">corrections/</span></code>), the inspection (<code class="docutils literal notranslate"><span class="pre">inspection.json</span></code>) and the report (<code class="docutils literal notranslate"><span class="pre">report.html</span></code>).
+<p><code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">discover</span></code> writes a correction plan file, <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code>, into a new folder of its run, <code class="docutils literal notranslate"><span class="pre">&lt;output-dir&gt;/&lt;run_id&gt;/</span></code>, next to the correction tables (<code class="docutils literal notranslate"><span class="pre">corrections/</span></code>, see <a class="reference internal" href="correction-tables.html"><span class="std std-doc">Correction tables</span></a>), the inspection (<code class="docutils literal notranslate"><span class="pre">inspection.json</span></code>) and the report (<code class="docutils literal notranslate"><span class="pre">report.html</span></code>, see <a class="reference internal" href="report.html"><span class="std std-doc">The report</span></a>).
 A person reads the report, changes the <code class="docutils literal notranslate"><span class="pre">status</span></code> of entries, and <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">apply</span></code> uses only the approved entries.</p>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">cytodxrx_plan</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">cytodxrx_plan</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <span class="nt">software_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1.0</span>
+<span class="nt">run_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20261217T153045Z-1a2b3c4d</span><span class="w">     </span><span class="c1"># the discover run; the report shows it too</span>
 <span class="nt">experiment_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../experiment.yaml</span><span class="w">   </span><span class="c1"># relative to the plan</span>
 <span class="nt">experiment</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">plate_format</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">16</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">24</span><span class="p p-Indicator">]</span>
@@ -289,13 +295,23 @@ A person reads the report, changes the <code class="docutils literal notranslate
 <span class="w">      </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">correlation between each held-out plate layout's compound profiles and ...</span>
 <span class="w">      </span><span class="nt">tested</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">    </span><span class="nt">correction_table</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">corrections/tilt.parquet</span>
+<span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">corrections/tilt.parquet</span><span class="w">  </span><span class="c1"># relative to the plan</span>
 <span class="w">      </span><span class="nt">sha256</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5f1c...</span><span class="w">                 </span><span class="c1"># apply stops if the file changed</span>
 <span class="w">      </span><span class="nt">corrected_features</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2587</span>
 <span class="w">    </span><span class="nt">notes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">tilt fitted on 8579 compound wells in 9 plate layouts</span><span class="p p-Indicator">]</span>
 </pre></div>
 </div>
 <p>There is one entry per tested artifact, in the correction order.</p>
+<section id="one-run-one-plan">
+<h2>One run, one plan<a class="headerlink" href="#one-run-one-plan" title="Link to this heading">¶</a></h2>
+<p>Each <code class="docutils literal notranslate"><span class="pre">discover</span></code> run has a <code class="docutils literal notranslate"><span class="pre">run_id</span></code>: the time it started and a random part.
+The plan records it, the report shows it at the top, and the run writes everything into a new folder named by it, <code class="docutils literal notranslate"><span class="pre">&lt;output-dir&gt;/&lt;run_id&gt;/</span></code>.
+Approve a plan only from the report in the same folder.</p>
+<p>A run never replaces or deletes a file outside its own folder.
+Running <code class="docutils literal notranslate"><span class="pre">discover</span></code> again keeps the earlier runs as they were, a plan a person has already edited among them, and two runs into the same output folder do not meet.
+The plan is written last, in one step, so a run folder without <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code> is a run that is still going or that stopped early: nothing can be approved from it, and once no <code class="docutils literal notranslate"><span class="pre">discover</span></code> is running it can be deleted.
+Earlier runs are kept until a person deletes them.</p>
+</section>
 <section id="rules">
 <h2>Rules<a class="headerlink" href="#rules" title="Link to this heading">¶</a></h2>
 <ul class="simple">
@@ -308,8 +324,18 @@ Nothing else in the file is meant to be edited by hand.</p></li>
 <li><p>Each entry was fitted after the corrections in its <code class="docutils literal notranslate"><span class="pre">applied_before</span></code>.
 It can be approved only if those are exactly the approved entries before it; otherwise its table does not fit the approved corrections, and <code class="docutils literal notranslate"><span class="pre">apply</span></code> stops and asks for <code class="docutils literal notranslate"><span class="pre">discover</span></code> to be run again with that choice.</p></li>
 <li><p>Unknown keys are an error, so a typo cannot silently change what is applied.</p></li>
-<li><p>The correction plan records the version of CytoDxRx that wrote it, and <code class="docutils literal notranslate"><span class="pre">apply</span></code> writes a provenance file next to its output with the plan’s checksum and the tables it applied.</p></li>
+<li><p>The correction plan records the version of CytoDxRx that wrote it, and <code class="docutils literal notranslate"><span class="pre">apply</span></code> writes a provenance file next to its output with the plan’s checksum, its <code class="docutils literal notranslate"><span class="pre">run_id</span></code> and the tables it applied.
+<code class="docutils literal notranslate"><span class="pre">apply</span></code> reads the plan and each table once, so what it applies and the checksums it records are of the same bytes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">apply</span></code> stages the output and its provenance, removes the old provenance file, then moves the output and the provenance into place.
+While one <code class="docutils literal notranslate"><span class="pre">apply</span></code> at a time writes to an output, its provenance file always describes it; an interrupted <code class="docutils literal notranslate"><span class="pre">apply</span></code> can leave an output without one, never with another run’s.
+Two <code class="docutils literal notranslate"><span class="pre">apply</span></code> runs writing the same output at once are not supported.</p></li>
 </ul>
+</section>
+<section id="versions">
+<h2>Versions<a class="headerlink" href="#versions" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">cytodxrx_plan</span></code> is the version of this format.
+A change that an older CytoDxRx could not read raises it by one, and <code class="docutils literal notranslate"><span class="pre">read_correction_plan</span></code> keeps reading the older versions it lists in <code class="docutils literal notranslate"><span class="pre">SUPPORTED_VERSIONS</span></code>.
+Version 2 added <code class="docutils literal notranslate"><span class="pre">run_id</span></code>; a version 1 plan has none and is still read and applied.</p>
 </section>
 </section>
 
@@ -318,23 +344,23 @@ It can be approved only if those are exactly the approved entries before it; oth
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="single-cells.html">
+          <a class="next-page" href="report.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Single cells and large files</div>
+                <div class="title">The report</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="statistics.html">
+          <a class="prev-page" href="design.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">The statistics of CytoDxRx</div>
+                <div class="title">Plate design</div>
                 
               </div>
             </a>
@@ -369,7 +395,9 @@ It can be approved only if those are exactly the approved entries before it; oth
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">The correction plan file</a><ul>
+<li><a class="reference internal" href="#one-run-one-plan">One run, one plan</a></li>
 <li><a class="reference internal" href="#rules">Rules</a></li>
+<li><a class="reference internal" href="#versions">Versions</a></li>
 </ul>
 </li>
 </ul>
@@ -381,7 +409,7 @@ It can be approved only if those are exactly the approved entries before it; oth
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="_static/documentation_options.js?v=f48226ad"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

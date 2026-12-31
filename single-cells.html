@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Python API" href="python-api.html"><link rel="prev" title="The correction plan file" href="plan-file.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Python API" href="python-api.html"><link rel="prev" title="Correction tables" href="correction-tables.html">
         <link rel="prefetch" href="_static/with-text-for-light-bg.svg" as="image">
         <link rel="prefetch" href="_static/with-text-for-dark-bg.svg" as="image">
 
@@ -210,7 +210,12 @@
 <li class="toctree-l1"><a class="reference internal" href="artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -264,7 +269,9 @@ After <code class="docutils literal notranslate"><span class="pre">apply</span><
 <p><code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">apply</span></code> takes single-cell profiles the same way as well profiles: any table keyed on <code class="docutils literal notranslate"><span class="pre">Metadata_Plate</span></code> and <code class="docutils literal notranslate"><span class="pre">Metadata_Well</span></code>.
 Fit the corrections on well-level profiles (<code class="docutils literal notranslate"><span class="pre">discover</span></code>), then apply the plan to the cells.</p>
 <p>When the input and the output are both one parquet file, <code class="docutils literal notranslate"><span class="pre">apply</span></code> reads and writes it in batches of 100,000 rows, so a single-cell file larger than memory can be corrected:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cytodxrx<span class="w"> </span>apply<span class="w"> </span>out/correction_plan.yaml<span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># the plan of the newest run in out/ (run folders sort by time)</span>
+<span class="nv">plan</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>out/*/correction_plan.yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="k">)</span>
+cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
 </pre></div>
 </div>
 <p>From Python, <code class="docutils literal notranslate"><span class="pre">cytodxrx.plan.apply.apply_correction_plan_to_parquet</span></code> does the same with a chosen batch size.
@@ -286,14 +293,14 @@ A cell whose plate and well have no correction (a well that was not in the well-
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="plan-file.html">
+          <a class="prev-page" href="correction-tables.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">The correction plan file</div>
+                <div class="title">Correction tables</div>
                 
               </div>
             </a>
@@ -321,7 +328,7 @@ A cell whose plate and well have no correction (a well that was not in the well-
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="_static/documentation_options.js?v=f48226ad"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

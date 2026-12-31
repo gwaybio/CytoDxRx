@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -257,7 +262,9 @@
 <span class="sd">limitations that inspect found, and for each artifact its evidence, its notes, its</span>
 <span class="sd">parameters and a drawing of its size at every well position.</span>
 <span class="sd">Two drawings show how much the wells still differ by position before and after</span>
-<span class="sd">the corrections that discover applied.</span>
+<span class="sd">the corrections that discover applied, and the checks after correcting show</span>
+<span class="sd">every test run again on the corrected values and how alike pairs of wells are</span>
+<span class="sd">before and after.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
@@ -274,8 +281,10 @@
 <span class="c1"># report leaves the caller's plotting backend and open figures alone</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.figure</span><span class="w"> </span><span class="kn">import</span> <span class="n">Figure</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">found</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.group_statistics</span><span class="w"> </span><span class="kn">import</span> <span class="n">center_within_groups</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">row_label</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.replicate_check</span><span class="w"> </span><span class="kn">import</span> <span class="n">PAIR_KINDS</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArtifactResult</span>
@@ -285,7 +294,8 @@
 <span class="n">_STYLE</span> <span class="o">=</span> <span class="s2">"""</span>
 <span class="s2">body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 980px;</span>
 <span class="s2">       padding: 0 1rem; color: #1f2933; background: #fff; line-height: 1.45; }</span>
-<span class="s2">h1 { font-size: 1.6rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid #d9dee5; }</span>
+<span class="s2">h1 { font-size: 1.6rem; } h3 { margin-top: 1.4rem; }</span>
+<span class="s2">h2 { margin-top: 2.2rem; border-bottom: 1px solid #d9dee5; }</span>
 <span class="s2">table { border-collapse: collapse; margin: 0.8rem 0; font-size: 0.92rem; }</span>
 <span class="s2">th, td { border: 1px solid #d9dee5; padding: 0.3rem 0.6rem; text-align: left; }</span>
 <span class="s2">th { background: #f3f5f8; }</span>
@@ -424,24 +434,28 @@
             <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">entries</span>
         <span class="p">]</span>
     <span class="p">)</span>
+    <span class="n">run_id</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">run_id</span><span class="p">))</span>
+    <span class="n">version</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">software_version</span><span class="p">)</span>
+    <span class="n">adjustment</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">rules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cell_count_adjustment"</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">))</span>
+    <span class="n">n_plates</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s2">"plates"</span><span class="p">])</span>
+    <span class="n">header</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset='utf-8'&gt;</span>
+<span class="s2">&lt;meta name='viewport' content='width=device-width, initial-scale=1'&gt;</span>
+<span class="s2">&lt;title&gt;CytoDxRx report&lt;/title&gt;&lt;style&gt;</span><span class="si">{</span><span class="n">_STYLE</span><span class="si">}</span><span class="s2">&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</span>
+<span class="s2">&lt;h1&gt;CytoDxRx report&lt;/h1&gt;</span>
+<span class="s2">&lt;p&gt;Run &lt;code&gt;</span><span class="si">{</span><span class="n">run_id</span><span class="si">}</span><span class="s2">&lt;/code&gt;. This report belongs to the</span>
+<span class="s2">&lt;code&gt;correction_plan.yaml&lt;/code&gt; with the same &lt;code&gt;run_id&lt;/code&gt;; if they</span>
+<span class="s2">differ, run discover again.&lt;/p&gt;</span>
+<span class="s2">&lt;p&gt;CytoDxRx </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">; </span><span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s2">"wells"</span><span class="p">]</span><span class="si">}</span><span class="s2"> wells on </span><span class="si">{</span><span class="n">n_plates</span><span class="si">}</span><span class="s2"> plates,</span>
+<span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s2">"features"</span><span class="p">]</span><span class="si">}</span><span class="s2"> features. A test finds an artifact when its p-value</span>
+<span class="s2">is below </span><span class="si">{</span><span class="n">rules</span><span class="p">[</span><span class="s2">"significance_level"</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">rules</span><span class="p">[</span><span class="s2">"n_permutations"</span><span class="p">]</span><span class="si">}</span><span class="s2"> permutations).&lt;/p&gt;</span>
+<span class="s2">&lt;p&gt;Cell count adjustment: &lt;strong&gt;</span><span class="si">{</span><span class="n">adjustment</span><span class="si">}</span><span class="s2">&lt;/strong&gt;. Adjusting for cell count</span>
+<span class="s2">is off by default, because a compound's effect on cell number is often its</span>
+<span class="s2">biology; turn it on with &lt;code&gt;cell_count_adjustment&lt;/code&gt; in the experiment</span>
+<span class="s2">file, knowing its flaws (see the cell_count section).&lt;/p&gt;</span>
+<span class="s2">&lt;p&gt;Approve or reject each entry by changing its &lt;code&gt;status&lt;/code&gt; in</span>
+<span class="s2">&lt;code&gt;correction_plan.yaml&lt;/code&gt;, then run &lt;code&gt;cytodxrx apply&lt;/code&gt;.&lt;/p&gt;"""</span>
     <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="s2">"&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset='utf-8'&gt;"</span><span class="p">,</span>
-        <span class="s2">"&lt;meta name='viewport' content='width=device-width, initial-scale=1'&gt;"</span><span class="p">,</span>
-        <span class="sa">f</span><span class="s2">"&lt;title&gt;CytoDxRx report&lt;/title&gt;&lt;style&gt;</span><span class="si">{</span><span class="n">_STYLE</span><span class="si">}</span><span class="s2">&lt;/style&gt;&lt;/head&gt;&lt;body&gt;"</span><span class="p">,</span>
-        <span class="s2">"&lt;h1&gt;CytoDxRx report&lt;/h1&gt;"</span><span class="p">,</span>
-        <span class="sa">f</span><span class="s2">"&lt;p&gt;CytoDxRx </span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">software_version</span><span class="p">)</span><span class="si">}</span><span class="s2">; "</span>
-        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s1">'wells'</span><span class="p">]</span><span class="si">}</span><span class="s2"> wells on </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s1">'plates'</span><span class="p">])</span><span class="si">}</span><span class="s2"> plates, "</span>
-        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s1">'features'</span><span class="p">]</span><span class="si">}</span><span class="s2"> features. A test finds an artifact when its "</span>
-        <span class="sa">f</span><span class="s2">"p-value is below </span><span class="si">{</span><span class="n">rules</span><span class="p">[</span><span class="s1">'significance_level'</span><span class="p">]</span><span class="si">}</span><span class="s2"> "</span>
-        <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">rules</span><span class="p">[</span><span class="s1">'n_permutations'</span><span class="p">]</span><span class="si">}</span><span class="s2"> permutations).&lt;/p&gt;"</span><span class="p">,</span>
-        <span class="s2">"&lt;p&gt;Cell count adjustment: "</span>
-        <span class="sa">f</span><span class="s2">"&lt;strong&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">rules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'cell_count_adjustment'</span><span class="p">,</span><span class="w"> </span><span class="s1">'none'</span><span class="p">))</span><span class="si">}</span><span class="s2">&lt;/strong&gt;. "</span>
-        <span class="s2">"Adjusting for cell count is off by default, because a compound's effect on "</span>
-        <span class="s2">"cell number is often its biology; turn it on with "</span>
-        <span class="s2">"&lt;code&gt;cell_count_adjustment&lt;/code&gt; in the experiment file, knowing its "</span>
-        <span class="s2">"flaws (see the cell_count section).&lt;/p&gt;"</span><span class="p">,</span>
-        <span class="s2">"&lt;p&gt;Approve or reject each entry by changing its &lt;code&gt;status&lt;/code&gt; in "</span>
-        <span class="s2">"&lt;code&gt;correction_plan.yaml&lt;/code&gt;, then run &lt;code&gt;cytodxrx apply&lt;/code&gt;.&lt;/p&gt;"</span><span class="p">,</span>
+        <span class="n">header</span><span class="p">,</span>
         <span class="s2">"&lt;h2&gt;Entries&lt;/h2&gt;"</span><span class="p">,</span>
         <span class="n">_table</span><span class="p">(</span><span class="n">summary</span><span class="p">),</span>
     <span class="p">]</span>
@@ -469,6 +483,97 @@
         <span class="s2">"Compound effects differ between layouts and mostly average out, so a "</span>
         <span class="s2">"pattern of rows or columns is a position effect.&lt;/p&gt;"</span><span class="p">,</span>
         <span class="n">_plate_drawing</span><span class="p">(</span><span class="n">grids</span><span class="p">,</span> <span class="s2">"size"</span><span class="p">),</span>
+    <span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_detection_after</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="s2">"DiscoveryResult"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the table of every test before and after the applied corrections."""</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">artifact</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+        <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="n">artifact</span><span class="o">.</span><span class="n">evidence</span><span class="p">,</span> <span class="n">artifact</span><span class="o">.</span><span class="n">evidence_after</span>
+        <span class="k">if</span> <span class="n">after</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">artifact</span><span class="o">.</span><span class="n">technical_artifact</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"technical artifact"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+                <span class="s2">"applied"</span><span class="p">:</span> <span class="s2">"yes"</span> <span class="k">if</span> <span class="n">artifact</span><span class="o">.</span><span class="n">applied</span> <span class="k">else</span> <span class="s2">"no"</span><span class="p">,</span>
+                <span class="s2">"statistic before"</span><span class="p">:</span> <span class="n">before</span><span class="o">.</span><span class="n">statistic</span><span class="p">,</span>
+                <span class="s2">"p-value before"</span><span class="p">:</span> <span class="n">before</span><span class="o">.</span><span class="n">p_value</span> <span class="k">if</span> <span class="n">before</span><span class="o">.</span><span class="n">tested</span> <span class="k">else</span> <span class="s2">"not tested"</span><span class="p">,</span>
+                <span class="s2">"statistic after"</span><span class="p">:</span> <span class="n">after</span><span class="o">.</span><span class="n">statistic</span><span class="p">,</span>
+                <span class="s2">"p-value after"</span><span class="p">:</span> <span class="n">after</span><span class="o">.</span><span class="n">p_value</span> <span class="k">if</span> <span class="n">after</span><span class="o">.</span><span class="n">tested</span> <span class="k">else</span> <span class="s2">"not tested"</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">artifact</span><span class="o">.</span><span class="n">applied</span> <span class="ow">and</span> <span class="n">found</span><span class="p">(</span><span class="n">after</span><span class="p">):</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is still found after its correction: the correction "</span>
+                <span class="s2">"did not remove all of it."</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="n">found</span><span class="p">(</span><span class="n">before</span><span class="p">)</span> <span class="ow">and</span> <span class="n">found</span><span class="p">(</span><span class="n">after</span><span class="p">):</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is found only after the other corrections: they may "</span>
+                <span class="s2">"have added it, or uncovered it."</span>
+            <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="s2">"&lt;h3&gt;Tests on the corrected values&lt;/h3&gt;"</span><span class="p">,</span>
+        <span class="s2">"&lt;p&gt;Every test runs again on the values left by all the applied "</span>
+        <span class="s2">"corrections. A correction fitted on these wells removes what its own "</span>
+        <span class="s2">"test measures, so a large p-value after an applied correction is "</span>
+        <span class="s2">"expected and proves nothing; what matters is a test that still finds "</span>
+        <span class="s2">"its artifact after it was corrected, or one that finds an artifact only "</span>
+        <span class="s2">"after the other corrections.&lt;/p&gt;"</span><span class="p">,</span>
+        <span class="n">_table</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)),</span>
+        <span class="o">*</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;p class='note'&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">note</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/p&gt;"</span> <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">notes</span><span class="p">),</span>
+    <span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_replicates</span><span class="p">(</span><span class="n">replicates</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the table of how alike pairs of wells are before and after."""</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">"&lt;h3&gt;Do the corrections keep biology?&lt;/h3&gt;"</span><span class="p">,</span>
+        <span class="s2">"&lt;p&gt;The median correlation of pairs of compound wells, before and after "</span>
+        <span class="s2">"the applied corrections. Replicates at other positions share their "</span>
+        <span class="s2">"compound and not their position, so corrections that keep biology keep "</span>
+        <span class="s2">"them alike. Other compounds at the same position share only the "</span>
+        <span class="s2">"position effect, so corrections that remove it bring them towards 0. "</span>
+        <span class="s2">"Replicates at the same position share both, so they cannot tell the "</span>
+        <span class="s2">"two apart.&lt;/p&gt;"</span><span class="p">,</span>
+        <span class="n">_table</span><span class="p">(</span><span class="n">replicates</span><span class="p">),</span>
+    <span class="p">]</span>
+    <span class="n">by_kind</span> <span class="o">=</span> <span class="n">replicates</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"pairs"</span><span class="p">)</span>
+    <span class="n">other_positions</span> <span class="o">=</span> <span class="n">by_kind</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">PAIR_KINDS</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">other_positions</span><span class="p">[</span><span class="s2">"count"</span><span class="p">]:</span>
+        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="s2">"&lt;p class='note'&gt;No compound is at two positions, so this design "</span>
+            <span class="s2">"cannot show whether the corrections keep biology: what replicates "</span>
+            <span class="s2">"lose may be biology or the position effect of their plates. That the "</span>
+            <span class="s2">"corrections keep biology rests on the assumption that compounds are "</span>
+            <span class="s2">"placed independently of position.&lt;/p&gt;"</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">other_positions</span><span class="p">[</span><span class="s2">"median after"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">other_positions</span><span class="p">[</span><span class="s2">"median before"</span><span class="p">]:</span>
+        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="s2">"&lt;p class='note'&gt;Replicates at other positions are less alike after "</span>
+            <span class="s2">"correcting: the corrections may have removed some biology, or a "</span>
+            <span class="s2">"position effect that the replicates' positions shared.&lt;/p&gt;"</span>
+        <span class="p">)</span>
+    <span class="n">others</span> <span class="o">=</span> <span class="n">by_kind</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">PAIR_KINDS</span><span class="p">[</span><span class="mi">2</span><span class="p">]]</span>
+    <span class="k">if</span> <span class="n">others</span><span class="p">[</span><span class="s2">"count"</span><span class="p">]</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">others</span><span class="p">[</span><span class="s2">"median after"</span><span class="p">])</span> <span class="o">&gt;</span> <span class="nb">abs</span><span class="p">(</span><span class="n">others</span><span class="p">[</span><span class="s2">"median before"</span><span class="p">]):</span>
+        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="s2">"&lt;p class='note'&gt;Other compounds at the same position are further "</span>
+            <span class="s2">"from 0 after correcting: the corrections may have over-corrected, "</span>
+            <span class="s2">"or added a position effect.&lt;/p&gt;"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">parts</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_checks_after</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="s2">"DiscoveryResult"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the checks that compare the profiles before and after correcting."""</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="s2">"&lt;h2&gt;Checks after correcting&lt;/h2&gt;"</span><span class="p">,</span>
+        <span class="o">*</span><span class="n">_detection_after</span><span class="p">(</span><span class="n">result</span><span class="p">),</span>
+        <span class="o">*</span><span class="n">_replicates</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">replicates</span><span class="p">),</span>
     <span class="p">]</span>
 
 
@@ -561,6 +666,7 @@
     <span class="n">positions</span> <span class="o">=</span> <span class="n">_positions</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
     <span class="n">parts</span> <span class="o">=</span> <span class="n">_header</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
     <span class="n">parts</span> <span class="o">+=</span> <span class="n">_before_and_after</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">positions</span><span class="p">)</span>
+    <span class="n">parts</span> <span class="o">+=</span> <span class="n">_checks_after</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
     <span class="n">parts</span> <span class="o">+=</span> <span class="n">_limitations</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">inspection</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">entry</span><span class="p">,</span> <span class="n">artifact</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">entries</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">results</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
         <span class="n">parts</span> <span class="o">+=</span> <span class="n">_entry</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">artifact</span><span class="p">,</span> <span class="n">positions</span><span class="p">)</span>
@@ -581,7 +687,7 @@
 <span class="sd">    path : str or pathlib.Path</span>
 <span class="sd">        The HTML file to write.</span>
 <span class="sd">    """</span>
-    <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">build_report</span><span class="p">(</span><span class="n">result</span><span class="p">))</span></div>
+    <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">build_report</span><span class="p">(</span><span class="n">result</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -615,7 +721,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

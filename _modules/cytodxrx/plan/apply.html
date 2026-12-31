@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -258,13 +263,15 @@
 <span class="sd">well-level or single-cell profiles.</span>
 <span class="sd">`apply_correction_plan_to_parquet` does the same for a parquet file too large to</span>
 <span class="sd">read at once, one batch of rows at a time.</span>
-<span class="sd">Both return a provenance record: the plan, its checksum, and the entries and</span>
-<span class="sd">tables that were applied.</span>
+<span class="sd">Both return a provenance record: the plan, its checksum, its run, and the</span>
+<span class="sd">entries and tables that were applied. The plan is read once, so what is applied</span>
+<span class="sd">and the checksum recorded come from the same bytes.</span>
+<span class="sd">`publish_with_provenance` moves a staged output and its provenance into place</span>
+<span class="sd">so that a provenance file never describes data it was not written with.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -273,15 +280,24 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.parquet</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.atomic_files</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">final_mode</span><span class="p">,</span>
+    <span class="n">move_into_place</span><span class="p">,</span>
+    <span class="n">staging_path</span><span class="p">,</span>
+    <span class="n">write_atomically</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_table</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">KEY_COLUMNS</span><span class="p">,</span>
     <span class="n">add_correction_table</span><span class="p">,</span>
-    <span class="n">file_checksum</span><span class="p">,</span>
+    <span class="n">feature_columns</span><span class="p">,</span>
     <span class="n">read_correction_table</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">WELL</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentError</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.correction_plan</span><span class="w"> </span><span class="kn">import</span> <span class="n">CorrectionPlan</span><span class="p">,</span> <span class="n">read_correction_plan</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.correction_plan</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">CorrectionPlan</span><span class="p">,</span>
+    <span class="n">read_correction_plan_snapshot</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlateFormat</span>
 
 
@@ -292,8 +308,12 @@
     <span class="n">combined</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">approved</span><span class="p">():</span>
         <span class="n">table</span> <span class="o">=</span> <span class="n">read_correction_table</span><span class="p">(</span>
-            <span class="n">plan_dir</span> <span class="o">/</span> <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span><span class="p">[</span><span class="s2">"path"</span><span class="p">],</span> <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span><span class="p">[</span><span class="s2">"sha256"</span><span class="p">]</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">))</span>
+            <span class="n">plan_dir</span> <span class="o">/</span> <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span><span class="p">[</span><span class="s2">"path"</span><span class="p">],</span>
+            <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span><span class="p">[</span><span class="s2">"sha256"</span><span class="p">],</span>
+            <span class="n">run_id</span><span class="o">=</span><span class="n">plan</span><span class="o">.</span><span class="n">run_id</span><span class="p">,</span>
+            <span class="n">technical_artifact</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">))[</span><span class="n">feature_columns</span><span class="p">(</span><span class="n">table</span><span class="p">)]</span>
         <span class="n">table</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="n">combined</span> <span class="o">=</span> <span class="n">table</span> <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">combined</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -304,12 +324,13 @@
     <span class="k">return</span> <span class="n">combined</span><span class="o">.</span><span class="n">reset_index</span><span class="p">()</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">CorrectionPlan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">CorrectionPlan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">plan_sha256</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the provenance record: the plan, its checksum, and the applied tables."""</span>
     <span class="k">return</span> <span class="p">{</span>
         <span class="s2">"applied_by"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"cytodxrx </span><span class="si">{</span><span class="n">__version__</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
         <span class="s2">"correction_plan"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">plan_path</span><span class="p">),</span>
-        <span class="s2">"correction_plan_sha256"</span><span class="p">:</span> <span class="n">file_checksum</span><span class="p">(</span><span class="n">plan_path</span><span class="p">),</span>
+        <span class="s2">"correction_plan_sha256"</span><span class="p">:</span> <span class="n">plan_sha256</span><span class="p">,</span>
+        <span class="s2">"run_id"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span><span class="p">,</span>
         <span class="s2">"written_by"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">software_version</span><span class="p">,</span>
         <span class="s2">"applied"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
@@ -351,10 +372,10 @@
 <span class="sd">        is not covered by the corrections.</span>
 <span class="sd">    """</span>
     <span class="n">plan_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">plan_path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-    <span class="n">plan</span> <span class="o">=</span> <span class="n">read_correction_plan</span><span class="p">(</span><span class="n">plan_path</span><span class="p">)</span>
+    <span class="n">plan</span><span class="p">,</span> <span class="n">plan_sha256</span> <span class="o">=</span> <span class="n">read_correction_plan_snapshot</span><span class="p">(</span><span class="n">plan_path</span><span class="p">)</span>
     <span class="n">rows</span><span class="p">,</span> <span class="n">columns</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s2">"plate_format"</span><span class="p">]</span>
     <span class="n">combined</span> <span class="o">=</span> <span class="n">_combined_table</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
-    <span class="n">provenance</span> <span class="o">=</span> <span class="n">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">)</span>
+    <span class="n">provenance</span> <span class="o">=</span> <span class="n">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">,</span> <span class="n">plan_sha256</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">profiles</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">provenance</span>
     <span class="n">canonical</span> <span class="o">=</span> <span class="n">PlateFormat</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span><span class="o">.</span><span class="n">normalize_all</span><span class="p">(</span><span class="n">profiles</span><span class="p">[</span><span class="n">WELL</span><span class="p">])</span>
@@ -399,25 +420,17 @@
 <span class="sd">        If the output is the input file.</span>
 <span class="sd">    """</span>
     <span class="n">input_path</span><span class="p">,</span> <span class="n">output_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">input_path</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">output_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">==</span> <span class="n">input_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="ow">or</span> <span class="p">(</span>
-        <span class="n">output_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="n">output_path</span><span class="o">.</span><span class="n">samefile</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the output </span><span class="si">{</span><span class="n">output_path</span><span class="si">}</span><span class="s2"> is the input file; choose another path"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">check_output_is_not_input</span><span class="p">(</span><span class="n">input_path</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
     <span class="n">plan_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">plan_path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-    <span class="n">plan</span> <span class="o">=</span> <span class="n">read_correction_plan</span><span class="p">(</span><span class="n">plan_path</span><span class="p">)</span>
+    <span class="n">plan</span><span class="p">,</span> <span class="n">plan_sha256</span> <span class="o">=</span> <span class="n">read_correction_plan_snapshot</span><span class="p">(</span><span class="n">plan_path</span><span class="p">)</span>
     <span class="n">rows</span><span class="p">,</span> <span class="n">columns</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s2">"plate_format"</span><span class="p">]</span>
     <span class="n">plate_format</span> <span class="o">=</span> <span class="n">PlateFormat</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
     <span class="n">combined</span> <span class="o">=</span> <span class="n">_combined_table</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
-    <span class="n">provenance</span> <span class="o">=</span> <span class="n">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">)</span>
+    <span class="n">provenance</span> <span class="o">=</span> <span class="n">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">,</span> <span class="n">plan_sha256</span><span class="p">)</span>
     <span class="n">source</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">ParquetFile</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span>
     <span class="n">schema</span> <span class="o">=</span> <span class="n">_corrected_schema</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">schema_arrow</span><span class="p">,</span> <span class="n">combined</span><span class="p">)</span>
     <span class="n">written</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">handle</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkstemp</span><span class="p">(</span>
-        <span class="nb">dir</span><span class="o">=</span><span class="n">output_path</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="n">output_path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">"."</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".partial"</span>
-    <span class="p">)</span>
-    <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">handle</span><span class="p">)</span>
-    <span class="n">partial</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">partial</span> <span class="o">=</span> <span class="n">staging_path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">pq</span><span class="o">.</span><span class="n">ParquetWriter</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="n">schema</span><span class="p">)</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">iter_batches</span><span class="p">(</span><span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">):</span>
@@ -429,7 +442,7 @@
                     <span class="n">pa</span><span class="o">.</span><span class="n">Table</span><span class="o">.</span><span class="n">from_pandas</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">preserve_index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
                 <span class="p">)</span>
                 <span class="n">written</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
-        <span class="n">partial</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
+        <span class="n">move_into_place</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
     <span class="k">finally</span><span class="p">:</span>
         <span class="n">partial</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">provenance</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">]</span> <span class="o">=</span> <span class="n">written</span>
@@ -441,17 +454,63 @@
 <span class="w">    </span><span class="sd">"""Return the input schema with corrected integer feature columns as float64."""</span>
     <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">schema</span>
-    <span class="n">corrected</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">combined</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">)</span>
+    <span class="n">corrected</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">feature_columns</span><span class="p">(</span><span class="n">combined</span><span class="p">))</span>
     <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">schema</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">field</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">corrected</span> <span class="ow">and</span> <span class="n">pa</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">is_integer</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">type</span><span class="p">):</span>
             <span class="n">schema</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">with_type</span><span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">float64</span><span class="p">()))</span>
     <span class="k">return</span> <span class="n">schema</span>
 
 
+<div class="viewcode-block" id="check_output_is_not_input">
+<a class="viewcode-back" href="../../../python-api.html#cytodxrx.plan.apply.check_output_is_not_input">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_output_is_not_input</span><span class="p">(</span><span class="n">input_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Refuse an output path that is the input file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    input_path : str or pathlib.Path</span>
+<span class="sd">        The input file.</span>
+<span class="sd">    output_path : str or pathlib.Path</span>
+<span class="sd">        The output file to write.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If both paths name the same file.</span>
+<span class="sd">    """</span>
+    <span class="n">input_path</span><span class="p">,</span> <span class="n">output_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">input_path</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">output_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">==</span> <span class="n">input_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="ow">or</span> <span class="p">(</span>
+        <span class="n">output_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="n">output_path</span><span class="o">.</span><span class="n">samefile</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the output </span><span class="si">{</span><span class="n">output_path</span><span class="si">}</span><span class="s2"> is the input file; choose another path"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="provenance_path">
+<a class="viewcode-back" href="../../../python-api.html#cytodxrx.plan.apply.provenance_path">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">provenance_path</span><span class="p">(</span><span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return where the provenance of a corrected file goes.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    output_path : str or pathlib.Path</span>
+<span class="sd">        The corrected file.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pathlib.Path</span>
+<span class="sd">        ``&lt;name&gt;.provenance.json`` next to it.</span>
+<span class="sd">    """</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".provenance.json"</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="write_provenance">
 <a class="viewcode-back" href="../../../python-api.html#cytodxrx.plan.apply.write_provenance">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">write_provenance</span><span class="p">(</span><span class="n">provenance</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Write the provenance next to a corrected file.</span>
+<span class="w">    </span><span class="sd">"""Write the provenance next to a corrected file, in one step.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -465,9 +524,56 @@
 <span class="sd">    pathlib.Path</span>
 <span class="sd">        The provenance file.</span>
 <span class="sd">    """</span>
-    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
-    <span class="n">target</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".provenance.json"</span><span class="p">)</span>
-    <span class="n">target</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">provenance</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">write_atomically</span><span class="p">(</span>
+        <span class="n">provenance_path</span><span class="p">(</span><span class="n">output_path</span><span class="p">),</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">provenance</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="publish_with_provenance">
+<a class="viewcode-back" href="../../../python-api.html#cytodxrx.plan.apply.publish_with_provenance">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">publish_with_provenance</span><span class="p">(</span>
+    <span class="n">staged_output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">provenance</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Move a staged corrected file and its provenance into place.</span>
+
+<span class="sd">    The provenance is staged first. Then the old provenance file is removed, the</span>
+<span class="sd">    output is moved into place, and the provenance is moved next to it. If this</span>
+<span class="sd">    stops part way, the result is the old output and its provenance, or an</span>
+<span class="sd">    output without provenance, never an output beside the provenance of another.</span>
+<span class="sd">    This holds while one process at a time publishes to ``output_path``.</span>
+<span class="sd">    An output that is replaced keeps its permissions.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    staged_output : str or pathlib.Path</span>
+<span class="sd">        The corrected file, written in full, in the folder of ``output_path``.</span>
+<span class="sd">    provenance : dict</span>
+<span class="sd">        The provenance of the corrected file.</span>
+<span class="sd">    output_path : str or pathlib.Path</span>
+<span class="sd">        Where the corrected file goes.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pathlib.Path</span>
+<span class="sd">        The provenance file.</span>
+<span class="sd">    """</span>
+    <span class="n">output_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">provenance_path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
+    <span class="n">staged_provenance</span> <span class="o">=</span> <span class="n">staging_path</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">staged_provenance</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">provenance</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span>
+        <span class="p">)</span>
+        <span class="c1"># both files are written before they get their final permissions, so a</span>
+        <span class="c1"># read-only output or provenance file can still be replaced</span>
+        <span class="n">staged_provenance</span><span class="o">.</span><span class="n">chmod</span><span class="p">(</span><span class="n">final_mode</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+        <span class="n">Path</span><span class="p">(</span><span class="n">staged_output</span><span class="p">)</span><span class="o">.</span><span class="n">chmod</span><span class="p">(</span><span class="n">final_mode</span><span class="p">(</span><span class="n">output_path</span><span class="p">))</span>
+        <span class="n">target</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">staged_output</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">staged_provenance</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">staged_provenance</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">target</span></div>
 
 </pre></div>
@@ -502,7 +608,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

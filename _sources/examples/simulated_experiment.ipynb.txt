@@ -219,7 +219,7 @@
     "\n",
     "## 3. Review\n",
     "\n",
-    "A person reads `out/report.html` and sets each entry to `approved` or `rejected` in `out/correction_plan.yaml`.\n",
+    "A person reads the run's `report.html` and sets each entry to `approved` or `rejected` in its `correction_plan.yaml`; both are in a folder of the run, `out/<run_id>/` (`result.run_dir`).\n",
     "Here we approve what was proposed."
    ]
   },
@@ -230,7 +230,7 @@
    "metadata": {},
    "outputs": [],
    "source": [
-    "plan = folder / \"out\" / \"correction_plan.yaml\"\n",
+    "plan = result.plan_path\n",
     "_ = plan.write_text(plan.read_text().replace(\"status: proposed\", \"status: approved\"))"
    ]
   },

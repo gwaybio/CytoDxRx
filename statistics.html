@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="The correction plan file" href="plan-file.html"><link rel="prev" title="Corrections" href="corrections.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Benchmark" href="benchmark.html"><link rel="prev" title="Corrections" href="corrections.html">
         <link rel="prefetch" href="_static/with-text-for-light-bg.svg" as="image">
         <link rel="prefetch" href="_static/with-text-for-dark-bg.svg" as="image">
 
@@ -210,7 +210,12 @@
 <li class="toctree-l1"><a class="reference internal" href="artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="corrections.html">Corrections</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -325,10 +330,34 @@ So 1/6 maps to <span class="math notranslate nohighlight">\(10 + (1/6 - 1/8)/(1/
 <p><strong>Control-column offset.</strong> On each plate and for each control on each kind of cells, the wells of that control and kind in each column that holds only controls are matched onto the pooled wells of that control and kind in all those columns of the plate: <span class="math notranslate nohighlight">\(\delta_{w,f} = \text{matched} - x_{w,f}\)</span>. A control and kind found in one control column only are left as they are.
 Matching within a kind keeps biology: with healthy DMSO at 10 and failing DMSO at 20, a column of three healthy and one failing well and a column of one healthy and three failing wells would both be pulled to 10, 10, 20, 20 if pooled, halving the difference between the kinds; within each kind, nothing moves.
 For example, column 2 holding 0 and 1 and column 11 holding 10 and 11 pool to 0, 1, 10, 11; two wells per column sit at percentiles 1/4 and 3/4, which map to 0.5 and 10.5, so column 2 moves by 0.5 and 9.5 and column 11 by −9.5 and −0.5.</p>
-<p><strong>Control-to-interior offset.</strong> In each plate layout, the wells in use (not empty) of each column without compounds are matched onto the same control on the same kind of cells in the compound columns; empty wells, and outer wells without such a reference, are never corrected.
-For example, outer DMSO at 3 and 4 and interior DMSO at 0 and 1 move by <span class="math notranslate nohighlight">\(-3\)</span>; if every DMSO well is at 0 and the compounds at 10, nothing moves, because the compound-versus-DMSO difference is biology.
-The pccma pipeline matched the outer columns onto the compound wells instead, which assumes most compounds have no effect; that is an option (<code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code>), not the default.</p>
-<p>Proven in <code class="docutils literal notranslate"><span class="pre">tests/test_corrections.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_control_columns_are_mapped_onto_the_pooled_controls</span></code>, <code class="docutils literal notranslate"><span class="pre">test_control_columns_are_matched_within_each_kind_of_cells</span></code>, <code class="docutils literal notranslate"><span class="pre">test_the_interior_offset_uses_the_shared_controls</span></code>, <code class="docutils literal notranslate"><span class="pre">test_an_interior_offset_of_the_shared_controls_is_removed</span></code> and <code class="docutils literal notranslate"><span class="pre">test_an_outer_column_can_be_mapped_onto_its_layouts_compounds</span></code>.</p>
+<p><strong>Control-to-interior offset.</strong> On each plate <span class="math notranslate nohighlight">\(p\)</span>, for each control on each kind of cells, the outer wells <span class="math notranslate nohighlight">\(O_p\)</span> (in use, in the columns without compounds; all such columns together, since the control-column offset has lined them up) are compared with the reference <span class="math notranslate nohighlight">\(R_p\)</span>, the same control on the same kind in the plate’s compound columns. Per feature, in units of the plate’s control spread <span class="math notranslate nohighlight">\(s_p\)</span> (1.4826 times the MAD of all its control wells):</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[d_p = \frac{\operatorname{median}(O_p) - \operatorname{median}(R_p)}{s_p}, \qquad
+\sigma_p = \frac{1.2533}{s_p}\sqrt{\frac{s_O^2}{n_O} + \frac{s_R^2}{n_R}}\]</div>
+</div>
+<p>where <span class="math notranslate nohighlight">\(s_O\)</span> and <span class="math notranslate nohighlight">\(s_R\)</span> are 1.4826 times the MAD of each set, <span class="math notranslate nohighlight">\(n_O\)</span> and <span class="math notranslate nohighlight">\(n_R\)</span> their numbers of wells, and 1.2533 (<span class="math notranslate nohighlight">\(\sqrt{\pi/2}\)</span>) the standard error of a median over that of a mean.
+Each <span class="math notranslate nohighlight">\(d_p\)</span> is shrunk toward the other plates of the experiment with the same control and kind exactly as a tilt amplitude is (section 4d), giving <span class="math notranslate nohighlight">\(\hat d_p\)</span>, and every outer well of the group moves by <span class="math notranslate nohighlight">\(\delta_{w,f} = -\hat d_{p,f} \, s_{p,f}\)</span>: a constant per plate, control, kind and feature, so ranks are kept.
+With no real offset, the plate-to-plate variance <span class="math notranslate nohighlight">\(\tau^2\)</span> is about 0 and each plate gets the others’ mean, so the noise of a few interior wells moves a plate much less (about half as much in the simulation, since <span class="math notranslate nohighlight">\(\tau^2\)</span> estimated from few wells is often above 0); an offset shared by the plates is kept; a plate-specific offset (such as the half of one column’s offset that the control-column alignment leaves in all of a plate’s controls) is kept as far as the evidence supports.
+The pull is toward all plates of the experiment, not a layout’s plates, because a layout often has two plates and with fewer than two others nothing is shrunk.
+A plate with fewer than two outer or two reference wells of a control and kind is left as it is, with a note, and takes no part in the test; empty wells, and outer wells without a reference, are never corrected.</p>
+<p><strong>Example.</strong> Outer DMSO at 3 and 4, interior DMSO at 0 and 1, and <span class="math notranslate nohighlight">\(s_p = 1\)</span>: <span class="math notranslate nohighlight">\(d_p = 3.5 - 0.5 = 3\)</span>; both MADs are 0.5, so <span class="math notranslate nohighlight">\(\sigma_p = 1.2533 \times \sqrt{2 \times 0.7413^2 / 2} = 0.929\)</span>.
+Four plates with offsets 1, −1, 0 and 0 and standard errors 1: for the first, the others’ variance <span class="math notranslate nohighlight">\(1/3\)</span> is below their mean <span class="math notranslate nohighlight">\(\sigma^2 = 1\)</span>, so <span class="math notranslate nohighlight">\(\tau^2 = 0\)</span> and it gets the others’ mean, <span class="math notranslate nohighlight">\(-1/3\)</span>.
+If all four read 3, 3.2, 2.8 and 3 with standard errors 0.93, the shared offset is kept: about 3 each.
+If every DMSO well is at 0 and the compounds at 10, nothing moves, because the compound-versus-DMSO difference is biology.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.corrections.control_columns</span><span class="w"> </span><span class="kn">import</span> <span class="n">plate_offset</span><span class="p">,</span> <span class="n">shrunk_plate_offsets</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">offset</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="n">plate_offset</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">4.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">float</span><span class="p">(</span><span class="n">offset</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">error</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">(3.0, 0.929)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">shrunk_plate_offsets</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">)))[:,</span> <span class="mi">0</span><span class="p">]]</span>
+<span class="go">[-0.333, 0.333, 0.0, 0.0]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">shrunk_plate_offsets</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.8</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mf">0.93</span><span class="p">))[:,</span> <span class="mi">0</span><span class="p">]]</span>
+<span class="go">[3.0, 2.93, 3.07, 3.0]</span>
+
+</pre></div>
+</div>
+<p>The pccma pipeline matched the outer columns onto the compound wells instead, layout by layout and keeping ranks, which assumes most compounds have no effect; that is an option (<code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code>), not the default.</p>
+<p>Proven in <code class="docutils literal notranslate"><span class="pre">tests/test_corrections.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_control_columns_are_mapped_onto_the_pooled_controls</span></code>, <code class="docutils literal notranslate"><span class="pre">test_control_columns_are_matched_within_each_kind_of_cells</span></code>, <code class="docutils literal notranslate"><span class="pre">test_the_interior_offset_uses_the_shared_controls</span></code>, <code class="docutils literal notranslate"><span class="pre">test_an_interior_offset_of_the_shared_controls_is_removed</span></code>, <code class="docutils literal notranslate"><span class="pre">test_the_interior_offset_is_matched_plate_by_plate</span></code>, <code class="docutils literal notranslate"><span class="pre">test_without_an_offset_the_noise_of_few_interior_controls_is_shrunk</span></code>, <code class="docutils literal notranslate"><span class="pre">test_a_plate_without_enough_interior_controls_is_left_with_a_note</span></code> and <code class="docutils literal notranslate"><span class="pre">test_an_outer_column_can_be_mapped_onto_its_layouts_compounds</span></code>.</p>
 </section>
 <section id="cell-count">
 <span id="3-cell-count"></span><h2>3. Cell count<a class="headerlink" href="#cell-count" title="Link to this heading">¶</a></h2>
@@ -496,7 +525,7 @@ With 199 shuffles the smallest possible <span class="math notranslate nohighligh
 </tr>
 <tr class="row-odd"><td><p>control-to-interior offset</p></td>
 <td><p>the same share between the outer columns and their interior reference (the same control on the same kind of cells)</p></td>
-<td><p>the two labels, within each layout, control and kind</p></td>
+<td><p>the two labels, within each plate, control and kind (within each layout with <code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code>)</p></td>
 </tr>
 <tr class="row-even"><td><p>cell count</p></td>
 <td><p>mean over features of the squared correlation <span class="math notranslate nohighlight">\((\sum \tilde z \tilde y)^2 / (\sum \tilde z^2 \sum \tilde y^2)\)</span></p></td>
@@ -566,12 +595,12 @@ These tests need the original data: <code class="docutils literal notranslate"><
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="plan-file.html">
+          <a class="next-page" href="benchmark.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">The correction plan file</div>
+                <div class="title">Benchmark</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -644,7 +673,7 @@ These tests need the original data: <code class="docutils literal notranslate"><
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="_static/documentation_options.js?v=f48226ad"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -210,7 +210,12 @@
 <li class="toctree-l1"><a class="reference internal" href="artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -336,16 +341,16 @@ demo/profiles.parquet          Metadata_Plate  Metadata_Well  Metadata_Cell_Coun
 <span class="nb">print</span><span class="p">(</span><span class="n">describe_inspection</span><span class="p">(</span><span class="n">inspect_experiment</span><span class="p">(</span><span class="n">experiment</span><span class="p">)))</span>
 
 <span class="c1"># 3. Discover: test the profiles for each artifact, fit a correction for each one,</span>
-<span class="c1"># and write demo/out/correction_plan.yaml, the correction tables and</span>
-<span class="c1"># demo/out/report.html. A correction is proposed only when its test finds the</span>
+<span class="c1"># and write the plan, the correction tables and the report into a new folder of</span>
+<span class="c1"># this run, demo/out/&lt;run_id&gt;/; running discover again makes another. A correction is proposed only when its test finds the</span>
 <span class="c1"># artifact and the design can separate it from biology. Here the tilt is proposed,</span>
 <span class="c1"># and so is a control-column offset, which the tilt's column part creates.</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.discover</span><span class="w"> </span><span class="kn">import</span> <span class="n">discover_corrections</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">discover_corrections</span><span class="p">(</span><span class="n">experiment</span><span class="p">,</span> <span class="s2">"demo/out"</span><span class="p">)</span>
 
-<span class="c1"># Review: a person reads demo/out/report.html and, in</span>
-<span class="c1"># demo/out/correction_plan.yaml, changes "status: proposed" to "status: approved"</span>
+<span class="c1"># Review: a person reads the run's report.html and, in its correction_plan.yaml</span>
+<span class="c1"># (result.plan_path), changes "status: proposed" to "status: approved"</span>
 <span class="c1"># (or "rejected") for each correction. Nothing is applied without this step.</span>
 
 <span class="c1"># 4. Apply: add the approved corrections to the profiles. The corrected profiles</span>
@@ -353,28 +358,27 @@ demo/profiles.parquet          Metadata_Plate  Metadata_Well  Metadata_Cell_Coun
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.apply</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_correction_plan</span>
 
 <span class="c1"># 4a. Well-level profiles, the ones discover was fitted on.</span>
-<span class="n">corrected_wells</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span>
-    <span class="s2">"demo/out/correction_plan.yaml"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span>
-<span class="p">)</span>
+<span class="n">corrected_wells</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">plan_path</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="p">)</span>
 
 <span class="c1"># 4b. Single-cell profiles: the same plan, keyed on Metadata_Plate and</span>
 <span class="c1"># Metadata_Well. The simulation has no single cells, so here every well stands in</span>
 <span class="c1"># for three cells; each cell gets its well's shift.</span>
 <span class="n">cells</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
-<span class="n">corrected_cells</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span>
-    <span class="s2">"demo/out/correction_plan.yaml"</span><span class="p">,</span> <span class="n">cells</span>
-<span class="p">)</span>
+<span class="n">corrected_cells</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">plan_path</span><span class="p">,</span> <span class="n">cells</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>The imports are placed at the step that uses them, to show what each step needs; in a script, put them at the top.</p>
 <p>From the command line:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>inspect<span class="w"> </span>demo/experiment.yaml
+<span class="c1"># discover writes into a new folder of its run, demo/out/&lt;run_id&gt;/, and prints</span>
+<span class="c1"># the plan's path; run folders sort by time, so the last plan is the newest run</span>
 uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>discover<span class="w"> </span>demo/experiment.yaml<span class="w"> </span>--output-dir<span class="w"> </span>demo/out
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span>demo/out/correction_plan.yaml<span class="w"> </span>demo/profiles.parquet<span class="w"> </span>--output<span class="w"> </span>demo/corrected.parquet
+<span class="nv">plan</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>demo/out/*/correction_plan.yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="k">)</span>
+uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>demo/profiles.parquet<span class="w"> </span>--output<span class="w"> </span>demo/corrected.parquet
 
 <span class="c1"># single cells: the same command; a parquet file is read and written in batches,</span>
 <span class="c1"># so a file larger than memory works</span>
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span>demo/out/correction_plan.yaml<span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
+uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
 </pre></div>
 </div>
 <p>The <a class="reference internal" href="examples/simulated_experiment.html"><span class="std std-doc">example notebook</span></a> walks through each step.
@@ -462,7 +466,7 @@ BSD 3-Clause; see <a class="reference external" href="https://github.com/WayScie
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="_static/documentation_options.js?v=f48226ad"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

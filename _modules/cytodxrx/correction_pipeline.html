@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -268,6 +273,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">PLATE_SCALED_UNITS</span><span class="p">,</span>
+    <span class="n">Correction</span><span class="p">,</span>
     <span class="n">CorrectionContext</span><span class="p">,</span>
     <span class="n">Evidence</span><span class="p">,</span>
     <span class="n">build_correction_context</span><span class="p">,</span>
@@ -325,6 +331,10 @@
 <span class="sd">        Small tables that describe the fit.</span>
 <span class="sd">    notes : list of str</span>
 <span class="sd">        What a person should know about the fit.</span>
+<span class="sd">    evidence_after : cytodxrx.correction.Evidence or None</span>
+<span class="sd">        The same test on the values after every applied correction, when the run</span>
+<span class="sd">        was asked to check; a check, not a calibrated test, since a correction</span>
+<span class="sd">        fitted on the same wells removes what the test looks for.</span>
 <span class="sd">    """</span>
 
     <span class="n">technical_artifact</span><span class="p">:</span> <span class="nb">str</span>
@@ -334,7 +344,8 @@
     <span class="n">shift</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">corrected_features</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">parameters</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
-    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
+    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">evidence_after</span><span class="p">:</span> <span class="n">Evidence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 
@@ -398,18 +409,20 @@
 
 <div class="viewcode-block" id="CorrectionRun.correction_table">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_pipeline.CorrectionRun.correction_table">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">correction_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">technical_artifact</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">correction_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">technical_artifact</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">run_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the correction table of one artifact.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        technical_artifact : str</span>
 <span class="sd">            The artifact.</span>
+<span class="sd">        run_id : str</span>
+<span class="sd">            The discover run, written in the table.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        pandas.DataFrame</span>
-<span class="sd">            Keyed on plate and well; see `cytodxrx.correction_table`.</span>
+<span class="sd">            In the standard format of `cytodxrx.correction_table`.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -426,6 +439,8 @@
             <span class="n">result</span><span class="o">.</span><span class="n">shift</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">features</span><span class="p">,</span>
             <span class="n">result</span><span class="o">.</span><span class="n">corrected_features</span><span class="p">,</span>
+            <span class="n">run_id</span><span class="o">=</span><span class="n">run_id</span><span class="p">,</span>
+            <span class="n">technical_artifact</span><span class="o">=</span><span class="n">technical_artifact</span><span class="p">,</span>
         <span class="p">)</span></div>
 </div>
 
@@ -493,7 +508,7 @@
 
 <div class="viewcode-block" id="run_corrections">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_pipeline.run_corrections">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">run_corrections</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913 - four keyword-only options</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_corrections</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913 - five keyword-only options</span>
     <span class="n">profiles</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
     <span class="n">experiment</span><span class="p">:</span> <span class="n">Experiment</span><span class="p">,</span>
     <span class="n">features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
@@ -503,6 +518,7 @@
     <span class="n">apply_when</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Evidence</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">correction_options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">kind_by_well</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">check_after</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CorrectionRun</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Detect and fit corrections in their fixed order.</span>
 
@@ -529,6 +545,9 @@
 <span class="sd">        The kind of cells of each well, keyed on platemap name and canonical well</span>
 <span class="sd">        name, as inspect finds it; the corrections compare only wells of one</span>
 <span class="sd">        kind. By default every well is of one kind.</span>
+<span class="sd">    check_after : bool, optional</span>
+<span class="sd">        Whether to run every test again on the values after all the applied</span>
+<span class="sd">        corrections, into `ArtifactResult.evidence_after`.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -549,19 +568,23 @@
     <span class="n">scaled_units</span> <span class="o">=</span> <span class="n">_PlateScaledUnits</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">finite_columns</span><span class="p">)</span>
     <span class="n">applied</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ArtifactResult</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">ordered</span><span class="p">(</span><span class="n">technical_artifacts</span><span class="p">):</span>
-        <span class="n">options</span> <span class="o">=</span> <span class="p">(</span><span class="n">correction_options</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">{})</span>
-        <span class="n">correction</span> <span class="o">=</span> <span class="n">correction_class</span><span class="p">(</span><span class="n">name</span><span class="p">)(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span>
-        <span class="n">is_scaled</span> <span class="o">=</span> <span class="n">correction</span><span class="o">.</span><span class="n">units</span> <span class="o">==</span> <span class="n">PLATE_SCALED_UNITS</span>
-        <span class="k">if</span> <span class="n">is_scaled</span><span class="p">:</span>
+    <span class="n">corrections</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">working_values</span><span class="p">(</span><span class="n">correction</span><span class="p">:</span> <span class="n">Correction</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the columns a correction uses and the current values it sees."""</span>
+        <span class="k">if</span> <span class="n">correction</span><span class="o">.</span><span class="n">units</span> <span class="o">==</span> <span class="n">PLATE_SCALED_UNITS</span><span class="p">:</span>
             <span class="c1"># the scale is fitted once, on the values left by the corrections so</span>
             <span class="c1"># far, and shared by every plate-scaled correction</span>
             <span class="n">scaled_units</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
-            <span class="n">columns</span> <span class="o">=</span> <span class="n">scaled_units</span><span class="o">.</span><span class="n">columns</span>
-            <span class="n">work</span> <span class="o">=</span> <span class="n">scaled_units</span><span class="o">.</span><span class="n">to_scaled</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">columns</span> <span class="o">=</span> <span class="n">finite_columns</span>
-            <span class="n">work</span> <span class="o">=</span> <span class="n">current</span><span class="p">[:,</span> <span class="n">columns</span><span class="p">]</span>
+            <span class="k">return</span> <span class="n">scaled_units</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="n">scaled_units</span><span class="o">.</span><span class="n">to_scaled</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">finite_columns</span><span class="p">,</span> <span class="n">current</span><span class="p">[:,</span> <span class="n">finite_columns</span><span class="p">]</span>
+
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">ordered</span><span class="p">(</span><span class="n">technical_artifacts</span><span class="p">):</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="p">(</span><span class="n">correction_options</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">correction</span> <span class="o">=</span> <span class="n">correction_class</span><span class="p">(</span><span class="n">name</span><span class="p">)(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span>
+        <span class="n">corrections</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">correction</span>
+        <span class="n">is_scaled</span> <span class="o">=</span> <span class="n">correction</span><span class="o">.</span><span class="n">units</span> <span class="o">==</span> <span class="n">PLATE_SCALED_UNITS</span>
+        <span class="n">columns</span><span class="p">,</span> <span class="n">work</span> <span class="o">=</span> <span class="n">working_values</span><span class="p">(</span><span class="n">correction</span><span class="p">)</span>
         <span class="n">evidence</span> <span class="o">=</span> <span class="n">correction</span><span class="o">.</span><span class="n">detect</span><span class="p">(</span><span class="n">work</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">fitted</span> <span class="o">=</span> <span class="n">correction</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">work</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
@@ -602,6 +625,12 @@
             <span class="c1"># the next correction is tested and fitted on the corrected values</span>
             <span class="n">current</span> <span class="o">=</span> <span class="n">current</span> <span class="o">+</span> <span class="n">full_shift</span>
             <span class="n">applied</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">check_after</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+            <span class="n">correction</span> <span class="o">=</span> <span class="n">corrections</span><span class="p">[</span><span class="n">result</span><span class="o">.</span><span class="n">technical_artifact</span><span class="p">]</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">evidence_after</span> <span class="o">=</span> <span class="n">correction</span><span class="o">.</span><span class="n">detect</span><span class="p">(</span>
+                <span class="n">working_values</span><span class="p">(</span><span class="n">correction</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="n">context</span>
+            <span class="p">)</span>
     <span class="k">return</span> <span class="n">CorrectionRun</span><span class="p">(</span>
         <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
         <span class="n">features</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">features</span><span class="p">),</span>
@@ -646,7 +675,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

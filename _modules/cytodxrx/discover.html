@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -254,19 +259,33 @@
 <span></span><span class="sd">"""The discover step: test for each artifact, fit corrections, write a plan.</span>
 
 <span class="sd">`discover_corrections` reads the experiment file and the profiles, grades the</span>
-<span class="sd">design (as inspect does), runs every correction in order, and writes:</span>
+<span class="sd">design (as inspect does), runs every correction in order, and writes into a new</span>
+<span class="sd">folder of its own, ``&lt;output_dir&gt;/&lt;run_id&gt;/``:</span>
 
-<span class="sd">- ``correction_plan.yaml``: one entry per artifact, for a person to approve;</span>
-<span class="sd">- ``corrections/&lt;artifact&gt;.parquet``: the correction table of each fitted artifact;</span>
+<span class="sd">- ``corrections/&lt;artifact&gt;.parquet``: the correction table of each fitted</span>
+<span class="sd">  artifact;</span>
 <span class="sd">- ``inspection.json``: the inspection of the design;</span>
-<span class="sd">- ``report.html``: the report a person reads before approving.</span>
+<span class="sd">- ``report.html``: the report a person reads before approving;</span>
+<span class="sd">- ``correction_plan.yaml``: one entry per artifact, for a person to approve.</span>
+
+<span class="sd">Each run has its own ``run_id``: the time it started and a random part, written</span>
+<span class="sd">in the plan and shown in the report. A run never replaces or deletes a file</span>
+<span class="sd">outside its folder, so a plan a person has edited is kept when discover runs</span>
+<span class="sd">again, and two runs into the same output folder do not meet. The plan is</span>
+<span class="sd">written last, in one step, so a run folder without a plan is a run that is</span>
+<span class="sd">still going or that stopped early; once no discover is running, it can be</span>
+<span class="sd">deleted. Old runs are kept until a person deletes them.</span>
 
 <span class="sd">A correction is applied before the next one is fitted, and proposed in the plan,</span>
 <span class="sd">when its test finds the artifact and the design can separate it from biology.</span>
+<span class="sd">After the last correction, every test runs again on the corrected values, and</span>
+<span class="sd">pairs of wells are compared before and after, for the report's checks.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -291,6 +310,7 @@
     <span class="n">write_correction_plan</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.profiles_io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_profiles</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.replicate_check</span><span class="w"> </span><span class="kn">import</span> <span class="n">replicate_check</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.report</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_report</span>
 
 <span class="n">CELL_COUNT_ASSUMPTIONS</span> <span class="o">=</span> <span class="p">{</span>
@@ -304,6 +324,10 @@
         <span class="s2">"slopes fitted on control wells apply to every well"</span>
     <span class="p">],</span>
 <span class="p">}</span>
+
+
+<span class="n">TABLE_FOLDER</span> <span class="o">=</span> <span class="s2">"corrections"</span>
+<span class="n">PLAN_FILE</span> <span class="o">=</span> <span class="s2">"correction_plan.yaml"</span>
 
 
 <div class="viewcode-block" id="DiscoveryResult">
@@ -322,15 +346,25 @@
 <span class="sd">        The inspection of the design.</span>
 <span class="sd">    profiles : pandas.DataFrame</span>
 <span class="sd">        The profiles that were read.</span>
-<span class="sd">    output_dir : pathlib.Path</span>
-<span class="sd">        Where the files were written.</span>
+<span class="sd">    run_dir : pathlib.Path</span>
+<span class="sd">        The run's own folder, ``&lt;output_dir&gt;/&lt;run_id&gt;``, where the files were</span>
+<span class="sd">        written.</span>
+<span class="sd">    replicates : pandas.DataFrame</span>
+<span class="sd">        How alike pairs of compound wells are before and after the applied</span>
+<span class="sd">        corrections; see `cytodxrx.replicate_check.replicate_check`.</span>
 <span class="sd">    """</span>
 
     <span class="n">plan</span><span class="p">:</span> <span class="n">CorrectionPlan</span>
     <span class="n">run</span><span class="p">:</span> <span class="n">CorrectionRun</span>
     <span class="n">inspection</span><span class="p">:</span> <span class="nb">dict</span>
     <span class="n">profiles</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span>
-    <span class="n">output_dir</span><span class="p">:</span> <span class="n">Path</span></div>
+    <span class="n">run_dir</span><span class="p">:</span> <span class="n">Path</span>
+    <span class="n">replicates</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plan_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The correction plan file of the run, to edit and pass to apply."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">run_dir</span> <span class="o">/</span> <span class="n">PLAN_FILE</span></div>
 
 
 
@@ -374,6 +408,11 @@
     <span class="p">}</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_new_run_id</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a new run identifier, such as ``20261217T153045Z-1a2b3c4d``."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">UTC</span><span class="p">)</span><span class="si">:</span><span class="s2">%Y%m%dT%H%M%SZ</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_relative</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">start</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return ``path`` relative to ``start`` if possible, else absolute."""</span>
     <span class="k">try</span><span class="p">:</span>
@@ -397,7 +436,8 @@
 <span class="sd">    experiment_file : cytodxrx.experiment_file.ExperimentFile</span>
 <span class="sd">        The experiment file; it must name the profiles.</span>
 <span class="sd">    output_dir : str or pathlib.Path</span>
-<span class="sd">        The folder to write into; it is created if needed.</span>
+<span class="sd">        The folder that holds the runs; it is created if needed. The run writes</span>
+<span class="sd">        into a new folder in it, named by its ``run_id``.</span>
 <span class="sd">    include : tuple of str, optional</span>
 <span class="sd">        Artifacts to apply and propose even if their test does not find them</span>
 <span class="sd">        (they must still be identifiable).</span>
@@ -407,7 +447,7 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    DiscoveryResult</span>
-<span class="sd">        The plan, the run, the inspection and the profiles.</span>
+<span class="sd">        The plan, the run, the inspection, the profiles and the run's folder.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -422,6 +462,25 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">output_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
     <span class="n">output_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">run_id</span> <span class="o">=</span> <span class="n">_new_run_id</span><span class="p">()</span>
+    <span class="n">run_dir</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">run_id</span>
+    <span class="c1"># a new folder, never an existing one: the random part makes two runs that</span>
+    <span class="c1"># start in the same second differ, and mkdir refuses a folder that exists</span>
+    <span class="n">run_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">_discover</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">,</span> <span class="n">run_dir</span><span class="p">,</span> <span class="n">run_id</span><span class="p">,</span> <span class="n">include</span><span class="o">=</span><span class="n">include</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="n">exclude</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_discover</span><span class="p">(</span>
+    <span class="n">experiment_file</span><span class="p">:</span> <span class="n">ExperimentFile</span><span class="p">,</span>
+    <span class="n">run_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="n">run_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">include</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+    <span class="n">exclude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DiscoveryResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run discover as `discover_corrections` describes, for one run."""</span>
+    <span class="n">run_tables</span> <span class="o">=</span> <span class="n">run_dir</span> <span class="o">/</span> <span class="n">TABLE_FOLDER</span>
     <span class="n">experiment</span> <span class="o">=</span> <span class="n">experiment_from_file</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">)</span>
     <span class="n">profiles</span> <span class="o">=</span> <span class="n">read_profiles</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">profiles</span><span class="p">)</span>
     <span class="n">features</span> <span class="o">=</span> <span class="n">experiment</span><span class="o">.</span><span class="n">check_profiles</span><span class="p">(</span><span class="n">profiles</span><span class="p">)</span>
@@ -455,7 +514,13 @@
         <span class="c1"># the corrections compare only wells of one kind of cells, the kinds</span>
         <span class="c1"># that inspect graded the design with</span>
         <span class="n">kind_by_well</span><span class="o">=</span><span class="n">kinds_of_cells</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">),</span>
+        <span class="c1"># every test runs again on the corrected values, for the report</span>
+        <span class="n">check_after</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">original</span> <span class="o">=</span> <span class="n">profiles</span><span class="p">[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">in_use</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">role</span> <span class="o">!=</span> <span class="s2">"empty"</span>
+    <span class="n">usable</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">finite_features</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">original</span><span class="p">[</span><span class="n">in_use</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">replicates</span> <span class="o">=</span> <span class="n">replicate_check</span><span class="p">(</span><span class="n">original</span><span class="p">,</span> <span class="n">run</span><span class="o">.</span><span class="n">corrected_values</span><span class="p">,</span> <span class="n">run</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="n">usable</span><span class="p">)</span>
 
     <span class="n">entries</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">run</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
@@ -463,10 +528,9 @@
         <span class="n">grade</span><span class="p">,</span> <span class="n">assumptions</span> <span class="o">=</span> <span class="n">grades</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
         <span class="n">table</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">shift</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">relative</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"corrections"</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.parquet"</span>
-            <span class="n">checksum</span> <span class="o">=</span> <span class="n">write_correction_table</span><span class="p">(</span>
-                <span class="n">run</span><span class="o">.</span><span class="n">correction_table</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">relative</span>
-            <span class="p">)</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="n">run_tables</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.parquet"</span>
+            <span class="n">checksum</span> <span class="o">=</span> <span class="n">write_correction_table</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">correction_table</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">run_id</span><span class="p">),</span> <span class="n">path</span><span class="p">)</span>
+            <span class="n">relative</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">run_dir</span><span class="p">)</span>
             <span class="n">table</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s2">"path"</span><span class="p">:</span> <span class="n">relative</span><span class="o">.</span><span class="n">as_posix</span><span class="p">(),</span>
                 <span class="s2">"sha256"</span><span class="p">:</span> <span class="n">checksum</span><span class="p">,</span>
@@ -494,7 +558,7 @@
 
     <span class="n">plan</span> <span class="o">=</span> <span class="n">CorrectionPlan</span><span class="p">(</span>
         <span class="n">software_version</span><span class="o">=</span><span class="n">__version__</span><span class="p">,</span>
-        <span class="n">experiment_file</span><span class="o">=</span><span class="n">_relative</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">),</span>
+        <span class="n">experiment_file</span><span class="o">=</span><span class="n">_relative</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">run_dir</span><span class="p">),</span>
         <span class="n">experiment</span><span class="o">=</span><span class="p">{</span>
             <span class="s2">"plate_format"</span><span class="p">:</span> <span class="p">[</span>
                 <span class="n">experiment</span><span class="o">.</span><span class="n">plate_format</span><span class="o">.</span><span class="n">n_rows</span><span class="p">,</span>
@@ -511,13 +575,14 @@
             <span class="s2">"skipped"</span><span class="p">:</span> <span class="n">skipped_notes</span><span class="p">,</span>
         <span class="p">},</span>
         <span class="n">entries</span><span class="o">=</span><span class="n">entries</span><span class="p">,</span>
+        <span class="n">run_id</span><span class="o">=</span><span class="n">run_id</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">write_correction_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="s2">"correction_plan.yaml"</span><span class="p">)</span>
-    <span class="n">write_inspection</span><span class="p">(</span><span class="n">inspection</span><span class="p">,</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="s2">"inspection.json"</span><span class="p">)</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">DiscoveryResult</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">run</span><span class="p">,</span> <span class="n">inspection</span><span class="p">,</span> <span class="n">profiles</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">)</span>
-    <span class="n">write_report</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="s2">"report.html"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">result</span></div>
-
+    <span class="n">result</span> <span class="o">=</span> <span class="n">DiscoveryResult</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">run</span><span class="p">,</span> <span class="n">inspection</span><span class="p">,</span> <span class="n">profiles</span><span class="p">,</span> <span class="n">run_dir</span><span class="p">,</span> <span class="n">replicates</span><span class="p">)</span>
+    <span class="c1"># the plan is what a person approves, so it is written last, in one step</span>
+    <span class="n">write_report</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">run_dir</span> <span class="o">/</span> <span class="s2">"report.html"</span><span class="p">)</span>
+    <span class="n">write_inspection</span><span class="p">(</span><span class="n">inspection</span><span class="p">,</span> <span class="n">run_dir</span> <span class="o">/</span> <span class="s2">"inspection.json"</span><span class="p">)</span>
+    <span class="n">write_correction_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">plan_path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
 </pre></div>
         </article>
       </div>
@@ -550,7 +615,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

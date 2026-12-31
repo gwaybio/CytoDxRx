@@ -2,22 +2,22 @@
 
 CytoDxRx corrects four technical artifacts, always in this order:
 
-| Order | Technical artifact        | Units        | What the correction does                                                                                                                      |
-| ----- | ------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | `control_column_offset`   | original     | maps the controls of each control column onto the plate's pooled controls of the same kind of cells, keeping ranks                            |
-| 2     | `control_interior_offset` | original     | maps the wells of each column outside the compound columns onto the same control on the same kind of cells among the compounds, keeping ranks |
-| 3     | `cell_count`              | plate-scaled | removes one slope per feature against the log cell count, fitted on the control wells; off by default                                         |
-| 4     | `tilt`                    | plate-scaled | removes a shared row-plus-column map scaled by one amplitude per plate layout, shrunk toward the others                                       |
+| Order | Technical artifact        | Units        | What the correction does                                                                                                                                                   |
+| ----- | ------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `control_column_offset`   | original     | maps the controls of each control column onto the plate's pooled controls of the same kind of cells, keeping ranks                                                         |
+| 2     | `control_interior_offset` | original     | moves the outer wells of each plate by its offset from the same control on the same kind of cells among the plate's compounds, shrunk toward the experiment's other plates |
+| 3     | `cell_count`              | plate-scaled | removes one slope per feature against the log cell count, fitted on the control wells; off by default                                                                      |
+| 4     | `tilt`                    | plate-scaled | removes a shared row-plus-column map scaled by one amplitude per plate layout, shrunk toward the others                                                                    |
 
 A correction is proposed only when its test finds the artifact and the design can separate it from biology ([identifiability](artifacts.md)).
 The control-to-interior offset, for example, can be separated only when controls also sit in the compound columns; when the controls sit only in their own columns, mapping them onto the compounds could remove the difference between compound and vehicle, so it is not proposed (pccma's mapping onto the compounds is an option, `reference: compounds`, that rests on the assumption that most compounds do nothing).
 Two safeguards keep biology out, and they are separate:
 
 - **The design gate** (inspect): a correction is proposed only when the design can separate it from biology.
-- **Fitting within kinds**: each correction compares only wells of the same kind of cells (from the `biology_columns` of the experiment file) and, for controls, of the same control. The control-column offset matches within control and kind; the control-to-interior offset matches the same control on the same kind; the cell-count slope is fitted within plate, column, control and kind; the technical count map is one map fitted over all wells after their log counts are centered within plate, kind and control (so a kind or control that sits at its own positions does not shape it); the tilt's compound profiles are formed per kind, never averaging two kinds, and centered within layout (or plate) and kind before one map is fitted and tested.
+- **Fitting within kinds**: each correction compares only wells of the same kind of cells (from the `biology_columns` of the experiment file) and, for controls, of the same control. The control-column offset matches within control and kind; the control-to-interior offset compares the same control on the same kind, plate by plate, and shrinks each plate's offset toward the experiment's other plates (not a layout's, which are often only two), so that the noise of a few interior controls moves a plate less; the cell-count slope is fitted within plate, column, control and kind; the technical count map is one map fitted over all wells after their log counts are centered within plate, kind and control (so a kind or control that sits at its own positions does not shape it); the tilt's compound profiles are formed per kind, never averaging two kinds, and centered within layout (or plate) and kind before one map is fitted and tested.
 
 The one exception is the pccma option of the control-to-interior offset, `reference: compounds`, which maps the outer columns onto all compound wells of a layout, whatever their kind; it assumes that most compounds do nothing and that the kinds of cells do not differ, and discover never uses it.
-The two control-column offsets are fitted plate by plate (or layout by layout), so they are graded on each platemap alone.
+The two control-column offsets are fitted plate by plate (`reference: compounds`: layout by layout), so they are graded on each platemap alone.
 
 Every correction is a constant per well and feature that is added to the profiles, in their original units.
 The plate-scaled corrections work on values centered on each plate's control median and divided by 1.4826 times the control MAD, with one scale fitted after the two control-column corrections; their shifts are multiplied back by that scale.
@@ -51,7 +51,7 @@ Each correction has a permutation test, and a correction is applied before the n
 | Technical artifact        | Statistic                                                                                                           | Shuffled                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `control_column_offset`   | share of the within-plate variance of the control wells of one kind that lies between control columns               | columns, within each plate and kind                                |
-| `control_interior_offset` | share of the within-layout variance that lies between the outer columns and their interior reference                | the two labels, within layout, control and kind                    |
+| `control_interior_offset` | share of the within-plate variance that lies between the outer columns and their interior reference                 | the two labels, within plate, control and kind                     |
 | `cell_count`              | squared correlation between the log cell count and each feature of the control wells, within plate, column and kind | counts, within each plate, column and kind                         |
 | `tilt`                    | correlation between each held-out plate layout's compound profiles and the row-plus-column map of the other layouts | positions within every layout at once, rebuilding every prediction |
 

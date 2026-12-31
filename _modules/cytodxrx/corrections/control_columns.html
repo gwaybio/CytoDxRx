@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -268,16 +273,28 @@
 <span class="sd">**Control-to-interior offset** (``control_interior_offset``).</span>
 <span class="sd">The columns outside the compound columns (usually the control columns at the</span>
 <span class="sd">edges) can differ from the interior of the plate.</span>
-<span class="sd">Within each plate layout, the wells of such a column are mapped, keeping their</span>
-<span class="sd">ranks, onto a reference from the interior:</span>
+<span class="sd">The outer wells are compared with a reference from the interior:</span>
 
-<span class="sd">- ``reference="controls"`` (the default): the same control on the same kind of</span>
-<span class="sd">  cells, in the compound columns. The same biology sits in both places, so the</span>
-<span class="sd">  difference is technical; this is the comparison that makes the correction</span>
-<span class="sd">  identifiable by design.</span>
-<span class="sd">- ``reference="compounds"``: the layout's compound wells, as the pccma</span>
-<span class="sd">  neuroblastoma pipeline did. This assumes that most compounds have no effect,</span>
-<span class="sd">  so the compound wells stand in for controls; a design grade does not cover it.</span>
+<span class="sd">- ``reference="controls"`` (the default): plate by plate, the same control on</span>
+<span class="sd">  the same kind of cells in the plate's compound columns. The same biology sits</span>
+<span class="sd">  in both places, so the difference is technical; this is the comparison that</span>
+<span class="sd">  makes the correction identifiable by design. Each plate's offset (difference</span>
+<span class="sd">  of medians, in units of the plate's control spread) is shrunk toward the</span>
+<span class="sd">  offsets of the experiment's other plates by empirical Bayes, and the outer</span>
+<span class="sd">  wells move by minus it: a constant per plate, control, kind and feature.</span>
+<span class="sd">  Without a real offset each plate gets about the others' mean, so the noise</span>
+<span class="sd">  of a few interior controls moves it much less; an offset shared by the plates</span>
+<span class="sd">  is kept, and a plate-specific one (such as the half of one column's offset</span>
+<span class="sd">  that the control-column alignment leaves in all of a plate's controls) as</span>
+<span class="sd">  far as the evidence supports. The pull is toward all plates, not a layout's,</span>
+<span class="sd">  because a layout often has only two plates and nothing is shrunk with fewer</span>
+<span class="sd">  than two others. A plate with fewer than two outer or reference wells is</span>
+<span class="sd">  left as it is, with a note.</span>
+<span class="sd">- ``reference="compounds"``: layout by layout, each outer column mapped,</span>
+<span class="sd">  keeping ranks, onto the layout's compound wells, as the pccma neuroblastoma</span>
+<span class="sd">  pipeline did. This assumes that most compounds have no</span>
+<span class="sd">  effect, so the compound wells stand in for controls; a design grade does not</span>
+<span class="sd">  cover it.</span>
 
 <span class="sd">The two are the steps E3a and E3 of the pccma pipeline. They work in original</span>
 <span class="sd">units.</span>
@@ -293,8 +310,17 @@
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_correction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.corrections.quantile_matching</span><span class="w"> </span><span class="kn">import</span> <span class="n">match_to_reference</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">MIN_WELLS_PER_GROUP</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">MAD_TO_STANDARD_DEVIATION</span><span class="p">,</span>
+    <span class="n">MIN_WELLS_PER_GROUP</span><span class="p">,</span>
+    <span class="n">SCALE_EPSILON</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.permutation_tests</span><span class="w"> </span><span class="kn">import</span> <span class="n">between_group_share_test</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.position_map</span><span class="w"> </span><span class="kn">import</span> <span class="n">shrink_amplitude</span>
+
+<span class="n">MEDIAN_STANDARD_ERROR_FACTOR</span> <span class="o">=</span> <span class="mf">1.2533</span>
+<span class="sd">"""The standard error of the median of normal values over that of the mean,</span>
+<span class="sd">``sqrt(pi / 2)``."""</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_control_wells_in_control_columns</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -428,6 +454,34 @@
 <span class="n">_REFERENCES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"controls"</span><span class="p">,</span> <span class="s2">"compounds"</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_standardize_within_blocks</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Scale each feature to unit spread within each block of wells.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    values : numpy.ndarray</span>
+<span class="sd">        Wells by features.</span>
+<span class="sd">    block : numpy.ndarray</span>
+<span class="sd">        The block of each well.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        The values divided, block by block, by each feature's standard</span>
+<span class="sd">        deviation over the block's wells; a feature constant in a block is 0</span>
+<span class="sd">        there.</span>
+<span class="sd">    """</span>
+    <span class="n">standardized</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">block</span><span class="p">):</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">block</span> <span class="o">==</span> <span class="n">label</span>
+        <span class="n">spread</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">varies</span> <span class="o">=</span> <span class="n">spread</span> <span class="o">&gt;</span> <span class="mi">0</span>
+        <span class="n">standardized</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">varies</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">varies</span><span class="p">)]</span> <span class="o">/</span> <span class="n">spread</span><span class="p">[</span><span class="n">varies</span><span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">standardized</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_outer_wells</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Wells in use in a column that holds no compound on any plate."""</span>
     <span class="n">in_use</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">role</span> <span class="o">!=</span> <span class="s2">"empty"</span>
@@ -450,9 +504,9 @@
 <span class="sd">        ----------</span>
 <span class="sd">        reference : str, optional</span>
 <span class="sd">            ``controls`` (default): the same control on the same kind of cells</span>
-<span class="sd">            in the compound columns. ``compounds``: the layout's compound wells,</span>
-<span class="sd">            as the pccma pipeline did; this assumes most compounds have no</span>
-<span class="sd">            effect.</span>
+<span class="sd">            in the compound columns of the same plate. ``compounds``: the</span>
+<span class="sd">            layout's compound wells, as the pccma pipeline did; this assumes</span>
+<span class="sd">            most compounds have no effect.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -464,44 +518,82 @@
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">=</span> <span class="n">reference</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Name the unit within which outer and interior wells are compared."""</span>
+        <span class="k">return</span> <span class="s2">"plate"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"controls"</span> <span class="k">else</span> <span class="s2">"plate layout"</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_pairs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""Pair each group of outer wells with its interior reference wells.</span>
 
-<span class="sd">        With ``controls``, a group is the outer wells of one plate layout, column,</span>
-<span class="sd">        control and kind of cells, and its reference the wells of the same</span>
-<span class="sd">        control and kind in the layout's compound columns. With ``compounds``, a</span>
-<span class="sd">        group is an outer column of a layout, and its reference the layout's</span>
-<span class="sd">        compound wells. Groups without reference wells are left out.</span>
+<span class="sd">        With ``controls``, a group is the outer wells of one plate, control and</span>
+<span class="sd">        kind of cells (all outer columns together, as the control-column</span>
+<span class="sd">        alignment has lined them up), and its reference the wells of the same</span>
+<span class="sd">        control and kind in the plate's compound columns. With ``compounds``, a</span>
+<span class="sd">        group is an outer column of a plate layout, and its reference the</span>
+<span class="sd">        layout's compound wells. Groups without reference wells are left out.</span>
 <span class="sd">        """</span>
         <span class="n">outer</span> <span class="o">=</span> <span class="n">_outer_wells</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"compounds"</span><span class="p">:</span>
-            <span class="n">interior</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">is_compound</span>
-            <span class="n">identity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">n_wells</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">interior</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">is_control</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span>
-                <span class="n">context</span><span class="o">.</span><span class="n">column</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">compound_columns</span>
-            <span class="p">)</span>
-            <span class="n">identity</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">compound</span><span class="p">)</span>
         <span class="n">pairs</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">layout</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span><span class="p">[</span><span class="n">outer</span><span class="p">]):</span>
-            <span class="n">in_layout</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span> <span class="o">==</span> <span class="n">layout</span>
-            <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">column</span><span class="p">[</span><span class="n">outer</span> <span class="o">&amp;</span> <span class="n">in_layout</span><span class="p">])):</span>
-                <span class="n">in_column</span> <span class="o">=</span> <span class="n">outer</span> <span class="o">&amp;</span> <span class="n">in_layout</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">column</span> <span class="o">==</span> <span class="n">column</span><span class="p">)</span>
-                <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">identity</span><span class="p">[</span><span class="n">in_column</span><span class="p">]):</span>
-                    <span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">in_column</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">identity</span> <span class="o">==</span> <span class="n">label</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
-                    <span class="n">reference</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">interior</span> <span class="o">&amp;</span> <span class="n">in_layout</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">identity</span> <span class="o">==</span> <span class="n">label</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"compounds"</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">layout</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span><span class="p">[</span><span class="n">outer</span><span class="p">]):</span>
+                <span class="n">in_layout</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span> <span class="o">==</span> <span class="n">layout</span>
+                <span class="n">reference</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">is_compound</span> <span class="o">&amp;</span> <span class="n">in_layout</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">column</span><span class="p">[</span><span class="n">outer</span> <span class="o">&amp;</span> <span class="n">in_layout</span><span class="p">])):</span>
+                    <span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">outer</span> <span class="o">&amp;</span> <span class="n">in_layout</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">column</span> <span class="o">==</span> <span class="n">column</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
                     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">):</span>
                         <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">rows</span><span class="p">,</span> <span class="n">reference</span><span class="p">))</span>
+            <span class="k">return</span> <span class="n">pairs</span>
+        <span class="n">interior</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">is_control</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">column</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">compound_columns</span>
+        <span class="p">)</span>
+        <span class="n">identity</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">compound</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">outer</span><span class="p">]):</span>
+            <span class="n">on_plate</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">plate</span> <span class="o">==</span> <span class="n">plate</span>
+            <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">identity</span><span class="p">[</span><span class="n">outer</span> <span class="o">&amp;</span> <span class="n">on_plate</span><span class="p">]):</span>
+                <span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">outer</span> <span class="o">&amp;</span> <span class="n">on_plate</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">identity</span> <span class="o">==</span> <span class="n">label</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">reference</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">interior</span> <span class="o">&amp;</span> <span class="n">on_plate</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">identity</span> <span class="o">==</span> <span class="n">label</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">):</span>
+                    <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">rows</span><span class="p">,</span> <span class="n">reference</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">pairs</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_eligible_pairs</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Return the groups that are tested and fitted, and notes on the others.</span>
+
+<span class="sd">        With ``controls``, a group with fewer than `MIN_WELLS_PER_GROUP` outer or</span>
+<span class="sd">        reference wells is neither tested nor corrected; detection and fit use</span>
+<span class="sd">        this one rule. With ``compounds``, every group takes part (the fit</span>
+<span class="sd">        raises on one that is too small).</span>
+<span class="sd">        """</span>
+        <span class="n">pairs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pairs</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"compounds"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">pairs</span><span class="p">,</span> <span class="p">[]</span>
+        <span class="n">eligible</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">reference</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">))</span> <span class="o">&lt;</span> <span class="n">MIN_WELLS_PER_GROUP</span><span class="p">:</span>
+                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"plate </span><span class="si">{</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="s2"> outer and "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span><span class="si">}</span><span class="s2"> interior wells of one control and kind; need "</span>
+                    <span class="sa">f</span><span class="s2">"at least </span><span class="si">{</span><span class="n">MIN_WELLS_PER_GROUP</span><span class="si">}</span><span class="s2"> of each, so they were left as "</span>
+                    <span class="s2">"they are"</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">eligible</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">rows</span><span class="p">,</span> <span class="n">reference</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">eligible</span><span class="p">,</span> <span class="n">notes</span>
 
 <div class="viewcode-block" id="ControlInteriorMatching.detect">
 <a class="viewcode-back" href="../../../python-api.html#cytodxrx.corrections.control_columns.ControlInteriorMatching.detect">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">detect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Evidence</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Test whether the outer columns differ from the interior compound wells.</span>
 
-<span class="sd">        The statistic is the share of the within-layout variance that lies</span>
-<span class="sd">        between the outer wells and the interior compound wells, averaged over</span>
-<span class="sd">        features; the two labels are shuffled within each plate layout.</span>
+<span class="sd">        The statistic is the share of the variance within blocks that lies</span>
+<span class="sd">        between the outer wells and their interior reference, averaged over</span>
+<span class="sd">        features; the two labels are shuffled within each block: plate, control</span>
+<span class="sd">        and kind of cells with ``controls``, plate layout with ``compounds``.</span>
+<span class="sd">        With ``controls``, each feature is first scaled to unit spread within</span>
+<span class="sd">        each block, so a plate's weight does not depend on its scale; with</span>
+<span class="sd">        ``compounds``, by one spread per feature over all the wells compared.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -515,10 +607,13 @@
 <span class="sd">        cytodxrx.correction.Evidence</span>
 <span class="sd">            The permutation test, or untested without outer or compound wells.</span>
 <span class="sd">        """</span>
-        <span class="n">pairs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pairs</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+        <span class="n">pairs</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eligible_pairs</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">pairs</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Evidence</span><span class="o">.</span><span class="n">untested</span><span class="p">(</span>
                 <span class="s2">"no outer wells with interior reference wells of the same biology"</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"compounds"</span>
+                <span class="k">else</span> <span class="sa">f</span><span class="s2">"no plate has at least </span><span class="si">{</span><span class="n">MIN_WELLS_PER_GROUP</span><span class="si">}</span><span class="s2"> outer and "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MIN_WELLS_PER_GROUP</span><span class="si">}</span><span class="s2"> interior wells of one control and kind"</span>
             <span class="p">)</span>
         <span class="n">outer_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">rows</span> <span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">])</span>
         <span class="n">reference_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">ref</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">]))</span>
@@ -527,26 +622,39 @@
             <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">outer_rows</span><span class="p">),</span> <span class="nb">bool</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">reference_rows</span><span class="p">),</span> <span class="nb">bool</span><span class="p">)</span>
         <span class="p">]</span>
         <span class="n">block</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">compound</span><span class="p">)</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">compound</span><span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"controls"</span>
             <span class="k">else</span> <span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
         <span class="p">)</span>
-        <span class="n">scale</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">wells</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">usable</span> <span class="o">=</span> <span class="n">scale</span> <span class="o">&gt;</span> <span class="mi">0</span>
-        <span class="n">standardized</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">wells</span><span class="p">,</span> <span class="n">usable</span><span class="p">)]</span> <span class="o">/</span> <span class="n">scale</span><span class="p">[</span><span class="n">usable</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"controls"</span><span class="p">:</span>
+            <span class="c1"># each feature is scaled within each block (plate, control and kind),</span>
+            <span class="c1"># over all its wells whatever their label, so that every plate weighs</span>
+            <span class="c1"># the same whatever its spread, as in the fit and the shuffle</span>
+            <span class="n">standardized</span> <span class="o">=</span> <span class="n">_standardize_within_blocks</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">wells</span><span class="p">],</span> <span class="n">block</span><span class="p">[</span><span class="n">wells</span><span class="p">])</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">scale</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">wells</span><span class="p">]</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">standardized</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">wells</span><span class="p">,</span> <span class="n">scale</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)]</span> <span class="o">/</span> <span class="n">scale</span><span class="p">[</span><span class="n">scale</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">between_group_share_test</span><span class="p">(</span>
             <span class="n">standardized</span><span class="p">,</span>
             <span class="n">is_outer</span><span class="p">,</span>
             <span class="n">block</span><span class="p">[</span><span class="n">wells</span><span class="p">],</span>
-            <span class="sa">f</span><span class="s2">"share of the within-layout variance that lies between the outer "</span>
-            <span class="sa">f</span><span class="s2">"columns and their interior reference (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"share of the variance within </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_unit</span><span class="p">()</span><span class="si">}</span><span class="s2"> that lies between the "</span>
+            <span class="sa">f</span><span class="s2">"outer columns and their interior reference (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ControlInteriorMatching.fit">
 <a class="viewcode-back" href="../../../python-api.html#cytodxrx.corrections.control_columns.ControlInteriorMatching.fit">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FittedCorrection</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Map the outer columns onto their interior reference, layout by layout.</span>
+<span class="w">        </span><span class="sd">"""Fit the shift of the outer wells from their interior reference.</span>
+
+<span class="sd">        With ``controls``, each plate's offset (the median of the outer wells of</span>
+<span class="sd">        a control and kind minus that of the reference) is shrunk toward the</span>
+<span class="sd">        offsets of the experiment's other plates, and the outer wells move by</span>
+<span class="sd">        minus the shrunk offset; see `shrunk_plate_offsets`. A plate whose group</span>
+<span class="sd">        has fewer than two outer or reference wells is left as it is, with a</span>
+<span class="sd">        note. With ``compounds``, each outer column of a layout is mapped,</span>
+<span class="sd">        keeping ranks, onto the layout's compound wells.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -564,8 +672,9 @@
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            When no outer well has an interior reference (with ``controls``: no</span>
-<span class="sd">            control wells among the compounds of the same control and kind), or a</span>
-<span class="sd">            group has fewer than two outer or reference wells.</span>
+<span class="sd">            control wells among the compounds of the same control and kind);</span>
+<span class="sd">            with ``controls``, when no plate has two outer and two reference</span>
+<span class="sd">            wells; with ``compounds``, when any group has fewer.</span>
 <span class="sd">        """</span>
         <span class="n">pairs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pairs</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">pairs</span><span class="p">:</span>
@@ -576,32 +685,157 @@
                 <span class="k">else</span> <span class="s2">"no compound wells to match the outer columns to"</span>
             <span class="p">)</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">what</span><span class="p">)</span>
-        <span class="n">shift</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">reference</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">))</span> <span class="o">&lt;</span> <span class="n">MIN_WELLS_PER_GROUP</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">==</span> <span class="s2">"controls"</span><span class="p">:</span>
+            <span class="n">eligible</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eligible_pairs</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">eligible</span><span class="p">:</span>
                 <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="s2"> outer and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span><span class="si">}</span><span class="s2"> reference wells; need "</span>
-                    <span class="sa">f</span><span class="s2">"at least </span><span class="si">{</span><span class="n">MIN_WELLS_PER_GROUP</span><span class="si">}</span><span class="s2"> of each"</span>
+                    <span class="sa">f</span><span class="s2">"no plate has at least </span><span class="si">{</span><span class="n">MIN_WELLS_PER_GROUP</span><span class="si">}</span><span class="s2"> outer and "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MIN_WELLS_PER_GROUP</span><span class="si">}</span><span class="s2"> interior wells of one control and kind"</span>
                 <span class="p">)</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-            <span class="n">shift</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">match_to_reference</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">reference</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
-                <span class="o">-</span> <span class="n">values</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span>
-            <span class="p">)</span>
+            <span class="n">shift</span> <span class="o">=</span> <span class="n">_shift_by_shrunk_offsets</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">eligible</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">shift</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="n">_match_onto_compounds</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">pairs</span><span class="p">),</span> <span class="p">[]</span>
         <span class="n">n_left</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">_outer_wells</span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">-</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">)</span>
-        <span class="n">notes</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="p">[</span>
+        <span class="k">if</span> <span class="n">n_left</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n_left</span><span class="si">}</span><span class="s2"> outer wells have no interior reference and were left "</span>
                 <span class="s2">"as they are"</span>
-            <span class="p">]</span>
-            <span class="k">if</span> <span class="n">n_left</span>
-            <span class="k">else</span> <span class="p">[]</span>
-        <span class="p">)</span>
+            <span class="p">)</span>
         <span class="k">return</span> <span class="n">FittedCorrection</span><span class="p">(</span>
             <span class="n">shift</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span>
         <span class="p">)</span></div>
 </div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_robust_spread</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return 1.4826 times the MAD of each column, at least `SCALE_EPSILON`."""</span>
+    <span class="n">mad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">values</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">MAD_TO_STANDARD_DEVIATION</span> <span class="o">*</span> <span class="n">mad</span><span class="p">,</span> <span class="n">SCALE_EPSILON</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="plate_offset">
+<a class="viewcode-back" href="../../../python-api.html#cytodxrx.corrections.control_columns.plate_offset">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plate_offset</span><span class="p">(</span>
+    <span class="n">outer</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">plate_scale</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Estimate one plate's control-to-interior offset and its standard error.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    outer : numpy.ndarray</span>
+<span class="sd">        The outer wells of one control and kind of cells, by features.</span>
+<span class="sd">    reference : numpy.ndarray</span>
+<span class="sd">        The same control and kind among the plate's compound columns.</span>
+<span class="sd">    plate_scale : numpy.ndarray</span>
+<span class="sd">        1.4826 times the MAD of all the plate's control wells, per feature.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple of numpy.ndarray</span>
+<span class="sd">        Per feature, in units of ``plate_scale``: the offset</span>
+<span class="sd">        ``median(outer) - median(reference)``, and its standard error</span>
+<span class="sd">        ``1.2533 * sqrt(s_o ** 2 / n_o + s_r ** 2 / n_r)``, with ``s`` 1.4826</span>
+<span class="sd">        times the MAD of each set (the standard error of a median of normal</span>
+<span class="sd">        values is 1.2533 times that of a mean).</span>
+<span class="sd">    """</span>
+    <span class="n">offset</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">outer</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="n">MEDIAN_STANDARD_ERROR_FACTOR</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span>
+        <span class="n">_robust_spread</span><span class="p">(</span><span class="n">outer</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">outer</span><span class="p">)</span>
+        <span class="o">+</span> <span class="n">_robust_spread</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">offset</span> <span class="o">/</span> <span class="n">plate_scale</span><span class="p">,</span> <span class="n">error</span> <span class="o">/</span> <span class="n">plate_scale</span></div>
+
+
+
+<div class="viewcode-block" id="shrunk_plate_offsets">
+<a class="viewcode-back" href="../../../python-api.html#cytodxrx.corrections.control_columns.shrunk_plate_offsets">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">shrunk_plate_offsets</span><span class="p">(</span><span class="n">offsets</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">errors</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Shrink each plate's offset toward the other plates' (empirical Bayes).</span>
+
+<span class="sd">    Feature by feature, `cytodxrx.position_map.shrink_amplitude` pulls each</span>
+<span class="sd">    plate's offset toward the weighted mean of the other plates, as far as the</span>
+<span class="sd">    plate-to-plate variance left after sampling error allows. With no real</span>
+<span class="sd">    offset that variance is about 0 and every plate gets the common mean; an</span>
+<span class="sd">    offset shared by the plates is kept; a plate-specific offset is kept as far</span>
+<span class="sd">    as the evidence supports. The pull is toward all plates of the experiment</span>
+<span class="sd">    with the same control and kind of cells, not toward a plate layout's</span>
+<span class="sd">    plates: a layout often has only two, and with fewer than two other plates</span>
+<span class="sd">    nothing is shrunk.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    offsets : numpy.ndarray</span>
+<span class="sd">        Plates by features, from `plate_offset`.</span>
+<span class="sd">    errors : numpy.ndarray</span>
+<span class="sd">        Their standard errors.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        The shrunk offsets, plates by features.</span>
+<span class="sd">    """</span>
+    <span class="n">shrunk</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">offsets</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">offsets</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="n">estimates</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">plate</span><span class="p">:</span> <span class="p">(</span><span class="n">offsets</span><span class="p">[</span><span class="n">plate</span><span class="p">,</span> <span class="n">feature</span><span class="p">],</span> <span class="n">errors</span><span class="p">[</span><span class="n">plate</span><span class="p">,</span> <span class="n">feature</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">offsets</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">offsets</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="n">shrunk</span><span class="p">[</span><span class="n">plate</span><span class="p">,</span> <span class="n">feature</span><span class="p">]</span> <span class="o">=</span> <span class="n">shrink_amplitude</span><span class="p">(</span><span class="n">estimates</span><span class="p">,</span> <span class="n">plate</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">shrunk</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_shift_by_shrunk_offsets</span><span class="p">(</span>
+    <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">,</span>
+    <span class="n">pairs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Move each plate's outer wells by minus its shrunk offset.</span>
+
+<span class="sd">    One offset is fitted per plate, control, kind of cells and feature, and the</span>
+<span class="sd">    plates of one control and kind are shrunk together.</span>
+<span class="sd">    """</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">compound</span><span class="p">)</span>
+    <span class="n">shift</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="n">by_label</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]]</span>
+    <span class="n">by_label</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">reference</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+        <span class="n">plate</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">_robust_spread</span><span class="p">(</span><span class="n">values</span><span class="p">[(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span> <span class="o">==</span> <span class="n">plate</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">context</span><span class="o">.</span><span class="n">is_control</span><span class="p">])</span>
+        <span class="n">offset</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="n">plate_offset</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span> <span class="n">values</span><span class="p">[</span><span class="n">reference</span><span class="p">],</span> <span class="n">scale</span><span class="p">)</span>
+        <span class="n">by_label</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">identity</span><span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">]]),</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">scale</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">for</span> <span class="n">groups</span> <span class="ow">in</span> <span class="n">by_label</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="n">shrunk</span> <span class="o">=</span> <span class="n">shrunk_plate_offsets</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">offset</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">]),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">error</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">]),</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">scale</span><span class="p">),</span> <span class="n">plate_shrunk</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">shrunk</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">shift</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">plate_shrunk</span> <span class="o">*</span> <span class="n">scale</span>
+    <span class="k">return</span> <span class="n">shift</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_match_onto_compounds</span><span class="p">(</span>
+    <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">pairs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Map each outer column of a layout onto the layout's compound wells."""</span>
+    <span class="n">shift</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">reference</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">))</span> <span class="o">&lt;</span> <span class="n">MIN_WELLS_PER_GROUP</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="s2"> outer and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span><span class="si">}</span><span class="s2"> reference wells; need "</span>
+                <span class="sa">f</span><span class="s2">"at least </span><span class="si">{</span><span class="n">MIN_WELLS_PER_GROUP</span><span class="si">}</span><span class="s2"> of each"</span>
+            <span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">shift</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">match_to_reference</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">reference</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+            <span class="o">-</span> <span class="n">values</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">shift</span>
 </pre></div>
         </article>
       </div>
@@ -634,7 +868,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

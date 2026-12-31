@@ -247,7 +247,7 @@
     "\n",
     "## 3. Review\n",
     "\n",
-    "A person reads `out/report.html` and approves or rejects each proposal in `out/correction_plan.yaml`. Here we approve the tilt."
+    "A person reads the run's `report.html` and approves or rejects each proposal in its `correction_plan.yaml`, both in `out/<run_id>/`. Here we approve the tilt."
    ]
   },
   {
@@ -257,7 +257,7 @@
    "metadata": {},
    "outputs": [],
    "source": [
-    "plan = folder / \"out\" / \"correction_plan.yaml\"\n",
+    "plan = result.plan_path\n",
     "_ = plan.write_text(plan.read_text().replace(\"status: proposed\", \"status: approved\"))"
    ]
   },
@@ -493,7 +493,7 @@
     "careless = discover_corrections(\n",
     "    read_experiment_file(folder / \"experiment.yaml\"), folder / \"careless\"\n",
     ")\n",
-    "careless_plan = folder / \"careless\" / \"correction_plan.yaml\"\n",
+    "careless_plan = careless.plan_path\n",
     "_ = careless_plan.write_text(\n",
     "    careless_plan.read_text().replace(\"status: proposed\", \"status: approved\")\n",
     ")\n",

@@ -9,7 +9,9 @@ Fit the corrections on well-level profiles (`discover`), then apply the plan to 
 When the input and the output are both one parquet file, `apply` reads and writes it in batches of 100,000 rows, so a single-cell file larger than memory can be corrected:
 
 ```bash
-cytodxrx apply out/correction_plan.yaml cells.parquet --output cells_corrected.parquet
+# the plan of the newest run in out/ (run folders sort by time)
+plan=$(ls out/*/correction_plan.yaml | tail -n 1)
+cytodxrx apply "$plan" cells.parquet --output cells_corrected.parquet
 ```
 
 From Python, `cytodxrx.plan.apply.apply_correction_plan_to_parquet` does the same with a chosen batch size.

@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -262,6 +267,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.atomic_files</span><span class="w"> </span><span class="kn">import</span> <span class="n">staging_folder</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.discover</span><span class="w"> </span><span class="kn">import</span> <span class="n">discover_corrections</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_experiment_file</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.inspect_design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -272,7 +278,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.apply</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">apply_correction_plan</span><span class="p">,</span>
     <span class="n">apply_correction_plan_to_parquet</span><span class="p">,</span>
-    <span class="n">write_provenance</span><span class="p">,</span>
+    <span class="n">check_output_is_not_input</span><span class="p">,</span>
+    <span class="n">publish_with_provenance</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.profiles_io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_profiles</span>
 
@@ -306,35 +313,44 @@
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">wrote </span><span class="si">{</span><span class="n">output_dir</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">'correction_plan.yaml'</span><span class="si">}</span><span class="s2"> "</span>
-        <span class="sa">f</span><span class="s2">"and </span><span class="si">{</span><span class="n">output_dir</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">'report.html'</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">wrote </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">plan_path</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">run_dir</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">'report.html'</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
         <span class="s2">"read the report, set each status to approved or rejected, then run apply</span><span class="se">\n</span><span class="s2">"</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="mi">0</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_apply</span><span class="p">(</span><span class="n">arguments</span><span class="p">:</span> <span class="n">argparse</span><span class="o">.</span><span class="n">Namespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Run ``cytodxrx apply``: write the corrected profiles and their provenance."""</span>
+<span class="w">    </span><span class="sd">"""Run ``cytodxrx apply``: write the corrected profiles and their provenance.</span>
+
+<span class="sd">    Both are staged and then published together (`publish_with_provenance`), so</span>
+<span class="sd">    a provenance file never sits beside output it does not describe, as long as</span>
+<span class="sd">    one apply at a time writes to that output. The output is staged under its</span>
+<span class="sd">    own name, so pandas picks the compression of ``.csv.gz`` from it.</span>
+<span class="sd">    """</span>
     <span class="n">output</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">arguments</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
     <span class="n">inputs</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">arguments</span><span class="o">.</span><span class="n">profiles</span><span class="p">]</span>
-    <span class="k">if</span> <span class="p">(</span>
+    <span class="n">stream</span> <span class="o">=</span> <span class="p">(</span>
         <span class="nb">len</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span>
         <span class="ow">and</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".parquet"</span>
         <span class="ow">and</span> <span class="n">output</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".parquet"</span>
-    <span class="p">):</span>
-        <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan_to_parquet</span><span class="p">(</span>
-            <span class="n">arguments</span><span class="o">.</span><span class="n">correction_plan</span><span class="p">,</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">output</span>
-        <span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">corrected</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span>
-            <span class="n">arguments</span><span class="o">.</span><span class="n">correction_plan</span><span class="p">,</span> <span class="n">read_profiles</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".parquet"</span><span class="p">:</span>
-            <span class="n">corrected</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">stream</span><span class="p">:</span>
+        <span class="n">check_output_is_not_input</span><span class="p">(</span><span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">output</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">staging_folder</span><span class="p">(</span><span class="n">output</span><span class="p">)</span> <span class="k">as</span> <span class="n">staged</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">stream</span><span class="p">:</span>
+            <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan_to_parquet</span><span class="p">(</span>
+                <span class="n">arguments</span><span class="o">.</span><span class="n">correction_plan</span><span class="p">,</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">staged</span>
+            <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">corrected</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-        <span class="n">provenance</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">corrected</span><span class="p">)</span>
-    <span class="n">provenance_path</span> <span class="o">=</span> <span class="n">write_provenance</span><span class="p">(</span><span class="n">provenance</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span>
+            <span class="n">corrected</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span>
+                <span class="n">arguments</span><span class="o">.</span><span class="n">correction_plan</span><span class="p">,</span> <span class="n">read_profiles</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".parquet"</span><span class="p">:</span>
+                <span class="n">corrected</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">staged</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">corrected</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">staged</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">provenance</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">corrected</span><span class="p">)</span>
+        <span class="n">provenance_path</span> <span class="o">=</span> <span class="n">publish_with_provenance</span><span class="p">(</span><span class="n">staged</span><span class="p">,</span> <span class="n">provenance</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span>
     <span class="n">applied</span> <span class="o">=</span> <span class="p">[</span><span class="n">entry</span><span class="p">[</span><span class="s2">"technical_artifact"</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">provenance</span><span class="p">[</span><span class="s2">"applied"</span><span class="p">]]</span>
     <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"applied </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">applied</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'no correction'</span><span class="si">}</span><span class="s2"> "</span>
@@ -383,7 +399,10 @@
         <span class="s2">"--output-dir"</span><span class="p">,</span>
         <span class="nb">type</span><span class="o">=</span><span class="n">Path</span><span class="p">,</span>
         <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-        <span class="n">help</span><span class="o">=</span><span class="s2">"where to write (default: a cytodxrx folder next to the experiment file)"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"the folder that holds the runs; each run writes into a new folder in"</span>
+            <span class="s2">" it (default: a cytodxrx folder next to the experiment file)"</span>
+        <span class="p">),</span>
     <span class="p">)</span>
     <span class="n">discover</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--include"</span><span class="p">,</span>
@@ -466,7 +485,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

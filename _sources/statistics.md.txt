@@ -73,11 +73,39 @@ So 1/6 maps to $10 + (1/6 - 1/8)/(1/4) \times 10 = 11.667$, 1/2 to 25, and 5/6 t
 Matching within a kind keeps biology: with healthy DMSO at 10 and failing DMSO at 20, a column of three healthy and one failing well and a column of one healthy and three failing wells would both be pulled to 10, 10, 20, 20 if pooled, halving the difference between the kinds; within each kind, nothing moves.
 For example, column 2 holding 0 and 1 and column 11 holding 10 and 11 pool to 0, 1, 10, 11; two wells per column sit at percentiles 1/4 and 3/4, which map to 0.5 and 10.5, so column 2 moves by 0.5 and 9.5 and column 11 by −9.5 and −0.5.
 
-**Control-to-interior offset.** In each plate layout, the wells in use (not empty) of each column without compounds are matched onto the same control on the same kind of cells in the compound columns; empty wells, and outer wells without such a reference, are never corrected.
-For example, outer DMSO at 3 and 4 and interior DMSO at 0 and 1 move by $-3$; if every DMSO well is at 0 and the compounds at 10, nothing moves, because the compound-versus-DMSO difference is biology.
-The pccma pipeline matched the outer columns onto the compound wells instead, which assumes most compounds have no effect; that is an option (`reference: compounds`), not the default.
+**Control-to-interior offset.** On each plate $p$, for each control on each kind of cells, the outer wells $O_p$ (in use, in the columns without compounds; all such columns together, since the control-column offset has lined them up) are compared with the reference $R_p$, the same control on the same kind in the plate's compound columns. Per feature, in units of the plate's control spread $s_p$ (1.4826 times the MAD of all its control wells):
 
-Proven in `tests/test_corrections.py`: `test_control_columns_are_mapped_onto_the_pooled_controls`, `test_control_columns_are_matched_within_each_kind_of_cells`, `test_the_interior_offset_uses_the_shared_controls`, `test_an_interior_offset_of_the_shared_controls_is_removed` and `test_an_outer_column_can_be_mapped_onto_its_layouts_compounds`.
+$$
+d_p = \frac{\operatorname{median}(O_p) - \operatorname{median}(R_p)}{s_p}, \qquad
+\sigma_p = \frac{1.2533}{s_p}\sqrt{\frac{s_O^2}{n_O} + \frac{s_R^2}{n_R}}
+$$
+
+where $s_O$ and $s_R$ are 1.4826 times the MAD of each set, $n_O$ and $n_R$ their numbers of wells, and 1.2533 ($\sqrt{\pi/2}$) the standard error of a median over that of a mean.
+Each $d_p$ is shrunk toward the other plates of the experiment with the same control and kind exactly as a tilt amplitude is (section 4d), giving $\hat d_p$, and every outer well of the group moves by $\delta_{w,f} = -\hat d_{p,f} \, s_{p,f}$: a constant per plate, control, kind and feature, so ranks are kept.
+With no real offset, the plate-to-plate variance $\tau^2$ is about 0 and each plate gets the others' mean, so the noise of a few interior wells moves a plate much less (about half as much in the simulation, since $\tau^2$ estimated from few wells is often above 0); an offset shared by the plates is kept; a plate-specific offset (such as the half of one column's offset that the control-column alignment leaves in all of a plate's controls) is kept as far as the evidence supports.
+The pull is toward all plates of the experiment, not a layout's plates, because a layout often has two plates and with fewer than two others nothing is shrunk.
+A plate with fewer than two outer or two reference wells of a control and kind is left as it is, with a note, and takes no part in the test; empty wells, and outer wells without a reference, are never corrected.
+
+**Example.** Outer DMSO at 3 and 4, interior DMSO at 0 and 1, and $s_p = 1$: $d_p = 3.5 - 0.5 = 3$; both MADs are 0.5, so $\sigma_p = 1.2533 \times \sqrt{2 \times 0.7413^2 / 2} = 0.929$.
+Four plates with offsets 1, −1, 0 and 0 and standard errors 1: for the first, the others' variance $1/3$ is below their mean $\sigma^2 = 1$, so $\tau^2 = 0$ and it gets the others' mean, $-1/3$.
+If all four read 3, 3.2, 2.8 and 3 with standard errors 0.93, the shared offset is kept: about 3 each.
+If every DMSO well is at 0 and the compounds at 10, nothing moves, because the compound-versus-DMSO difference is biology.
+
+```python
+>>> from cytodxrx.corrections.control_columns import plate_offset, shrunk_plate_offsets
+>>> offset, error = plate_offset(np.array([[3.0], [4.0]]), np.array([[0.0], [1.0]]), np.array([1.0]))
+>>> float(offset[0]), round(float(error[0]), 3)
+(3.0, 0.929)
+>>> [round(float(v), 3) for v in shrunk_plate_offsets(np.array([[1.0], [-1.0], [0.0], [0.0]]), np.ones((4, 1)))[:, 0]]
+[-0.333, 0.333, 0.0, 0.0]
+>>> [round(float(v), 2) for v in shrunk_plate_offsets(np.array([[3.0], [3.2], [2.8], [3.0]]), np.full((4, 1), 0.93))[:, 0]]
+[3.0, 2.93, 3.07, 3.0]
+
+```
+
+The pccma pipeline matched the outer columns onto the compound wells instead, layout by layout and keeping ranks, which assumes most compounds have no effect; that is an option (`reference: compounds`), not the default.
+
+Proven in `tests/test_corrections.py`: `test_control_columns_are_mapped_onto_the_pooled_controls`, `test_control_columns_are_matched_within_each_kind_of_cells`, `test_the_interior_offset_uses_the_shared_controls`, `test_an_interior_offset_of_the_shared_controls_is_removed`, `test_the_interior_offset_is_matched_plate_by_plate`, `test_without_an_offset_the_noise_of_few_interior_controls_is_shrunk`, `test_a_plate_without_enough_interior_controls_is_left_with_a_note` and `test_an_outer_column_can_be_mapped_onto_its_layouts_compounds`.
 
 ## 3. Cell count
 
@@ -233,7 +261,7 @@ With 199 shuffles the smallest possible $p$ is $1/200 = 0.005$.
 | Artifact                   | Statistic $S$                                                                                                                                                 | Shuffled                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | control-column offset      | mean over features of the share of within-plate variance of the controls that lies between control columns                                                    | columns, within each plate and kind of cells |
-| control-to-interior offset | the same share between the outer columns and their interior reference (the same control on the same kind of cells)                                            | the two labels, within each layout, control and kind |
+| control-to-interior offset | the same share between the outer columns and their interior reference (the same control on the same kind of cells)                                            | the two labels, within each plate, control and kind (within each layout with `reference: compounds`) |
 | cell count                 | mean over features of the squared correlation $(\sum \tilde z \tilde y)^2 / (\sum \tilde z^2 \sum \tilde y^2)$                                         | counts, within each plate, column and kind |
 | tilt                       | correlation between each held-out layout's profiles and the row-plus-column means of the other layouts, $\sum \hat P P / \sqrt{\sum \hat P^2 \sum P^2}$ | positions within every layout at once, rebuilding every prediction |
 

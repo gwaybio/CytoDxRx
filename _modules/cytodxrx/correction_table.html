@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -251,37 +256,84 @@
         </div>
         <article role="main" id="furo-main-content">
           <h1>Source code for cytodxrx.correction_table</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Correction tables: the shift of every well and feature, keyed on plate and well.</span>
+<span></span><span class="sd">"""Correction tables: the shift of every well and feature, in a standard format.</span>
 
-<span class="sd">A correction table has the columns ``Metadata_Plate`` and ``Metadata_Well`` and</span>
-<span class="sd">one float32 column per corrected feature.</span>
-<span class="sd">Adding a table to profiles, by plate and well, applies the correction.</span>
-<span class="sd">A feature that is not a column of the table is not changed.</span>
-<span class="sd">Tables are written as parquet files.</span>
+<span class="sd">A correction table is a parquet file with one row per well:</span>
+
+<span class="sd">- ``Metadata_Plate`` and ``Metadata_Well``, the keys to join on profiles;</span>
+<span class="sd">- ``Metadata_cytodxrx_run_id``, the discover run that fitted it;</span>
+<span class="sd">- ``Metadata_cytodxrx_technical_artifact``, the artifact it corrects;</span>
+<span class="sd">- one float32 column per corrected feature, named as in the profiles, holding</span>
+<span class="sd">  the constant to **add** to that feature in its original units.</span>
+
+<span class="sd">Every column that is not a ``Metadata_`` column is a feature. A feature that is</span>
+<span class="sd">not a column of the table is not changed. The file also carries a JSON record</span>
+<span class="sd">under the key ``cytodxrx_correction_table`` of its parquet metadata: the format</span>
+<span class="sd">version, the version of CytoDxRx that wrote it, the run, the artifact, the units</span>
+<span class="sd">and the operation. A reader refuses a format version it does not know.</span>
+
+<span class="sd">The run and artifact columns make tables of several artifacts or runs one table</span>
+<span class="sd">when stacked (`stack_correction_tables`), so a shift can be used as a covariate</span>
+<span class="sd">instead of being added.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.parquet</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLATE</span><span class="p">,</span> <span class="n">WELL</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentError</span>
 
+<span class="n">FORMAT_VERSION</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="sd">"""The version of the table format that is written and read."""</span>
+<span class="n">RUN_ID</span> <span class="o">=</span> <span class="s2">"Metadata_cytodxrx_run_id"</span>
+<span class="n">TECHNICAL_ARTIFACT</span> <span class="o">=</span> <span class="s2">"Metadata_cytodxrx_technical_artifact"</span>
 <span class="n">KEY_COLUMNS</span> <span class="o">=</span> <span class="p">(</span><span class="n">PLATE</span><span class="p">,</span> <span class="n">WELL</span><span class="p">)</span>
+<span class="sd">"""The columns that a table is joined on."""</span>
+<span class="n">METADATA_COLUMNS</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">KEY_COLUMNS</span><span class="p">,</span> <span class="n">RUN_ID</span><span class="p">,</span> <span class="n">TECHNICAL_ARTIFACT</span><span class="p">)</span>
+<span class="sd">"""Every metadata column of a table, in order; the other columns are features."""</span>
+<span class="n">FILE_METADATA_KEY</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"cytodxrx_correction_table"</span>
 <span class="n">TABLE_DTYPE</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span>
 <span class="sd">"""Shifts are stored as float32, as in the pccma pipeline, to keep tables small."""</span>
 
 
+<div class="viewcode-block" id="feature_columns">
+<a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_table.feature_columns">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">feature_columns</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the feature columns of a table: those that are not ``Metadata_``.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    table : pandas.DataFrame</span>
+<span class="sd">        A correction table, or a sum of tables keyed on plate and well.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of str</span>
+<span class="sd">        The feature columns, in order.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">column</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">column</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span></div>
+
+
+
 <div class="viewcode-block" id="build_correction_table">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_table.build_correction_table">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">build_correction_table</span><span class="p">(</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_correction_table</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913 - two keyword-only labels</span>
     <span class="n">plates</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">wells</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">shift</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
     <span class="n">corrected_features</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">run_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">technical_artifact</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Build a correction table from a shift.</span>
 
@@ -295,6 +347,10 @@
 <span class="sd">        The names of the columns of ``shift``.</span>
 <span class="sd">    corrected_features : numpy.ndarray</span>
 <span class="sd">        Whether each feature is corrected; only those become columns.</span>
+<span class="sd">    run_id : str</span>
+<span class="sd">        The discover run that fitted the shift.</span>
+<span class="sd">    technical_artifact : str</span>
+<span class="sd">        The artifact that the shift corrects.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -310,10 +366,25 @@
         <span class="n">shift</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">corrected_features</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">TABLE_DTYPE</span><span class="p">),</span>
         <span class="n">columns</span><span class="o">=</span><span class="n">kept</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">table</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">WELL</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">wells</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">))</span>
-    <span class="n">table</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">PLATE</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">plates</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">))</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">PLATE</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">plates</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">),</span>
+        <span class="n">WELL</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">wells</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">),</span>
+        <span class="n">RUN_ID</span><span class="p">:</span> <span class="n">run_id</span><span class="p">,</span>
+        <span class="n">TECHNICAL_ARTIFACT</span><span class="p">:</span> <span class="n">technical_artifact</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="p">(</span><span class="n">column</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">labels</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+        <span class="n">table</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">position</span><span class="p">,</span> <span class="n">column</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">table</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">),</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_single_value</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">column</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the one value of a label column; an error if it has several."""</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">column</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the column </span><span class="si">{</span><span class="n">column</span><span class="si">}</span><span class="s2"> of a correction table must hold one value"</span>
+        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
 
 <div class="viewcode-block" id="check_correction_table">
@@ -329,18 +400,29 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    cytodxrx.exceptions.ExperimentError</span>
-<span class="sd">        If a key column is missing, a plate and well appear twice, or a value is</span>
-<span class="sd">        not finite.</span>
+<span class="sd">        If a metadata column is missing or unknown, the run or the artifact</span>
+<span class="sd">        column holds more than one value, a plate and well appear twice, or a</span>
+<span class="sd">        value is not finite.</span>
 <span class="sd">    """</span>
-    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">column</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">KEY_COLUMNS</span> <span class="k">if</span> <span class="n">column</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">column</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">METADATA_COLUMNS</span> <span class="k">if</span> <span class="n">column</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
-        <span class="n">needed</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">)</span>
+        <span class="n">needed</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">METADATA_COLUMNS</span><span class="p">)</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"a correction table needs the columns </span><span class="si">{</span><span class="n">needed</span><span class="si">}</span><span class="s2">; missing </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">column</span>
+        <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">table</span><span class="o">.</span><span class="n">columns</span>
+        <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">column</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">METADATA_COLUMNS</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"a correction table has unknown metadata columns </span><span class="si">{</span><span class="n">unknown</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RUN_ID</span><span class="p">,</span> <span class="n">TECHNICAL_ARTIFACT</span><span class="p">):</span>
+        <span class="n">_single_value</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">column</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">table</span><span class="o">.</span><span class="n">duplicated</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">))</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">"a correction table lists a plate and well more than once"</span>
         <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">values</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">))</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">feature_columns</span><span class="p">(</span><span class="n">table</span><span class="p">)]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">"a correction table has a value that is not finite"</span>
         <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span></div>
@@ -370,6 +452,18 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_file_record</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the record written in a table's parquet metadata."""</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"format_version"</span><span class="p">:</span> <span class="n">FORMAT_VERSION</span><span class="p">,</span>
+        <span class="s2">"software_version"</span><span class="p">:</span> <span class="n">__version__</span><span class="p">,</span>
+        <span class="s2">"run_id"</span><span class="p">:</span> <span class="n">_single_value</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">RUN_ID</span><span class="p">),</span>
+        <span class="s2">"technical_artifact"</span><span class="p">:</span> <span class="n">_single_value</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">TECHNICAL_ARTIFACT</span><span class="p">),</span>
+        <span class="s2">"units"</span><span class="p">:</span> <span class="s2">"original"</span><span class="p">,</span>
+        <span class="s2">"operation"</span><span class="p">:</span> <span class="s2">"add"</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
 <div class="viewcode-block" id="write_correction_table">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_table.write_correction_table">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">write_correction_table</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -391,15 +485,44 @@
     <span class="n">check_correction_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">table</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">arrow</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">Table</span><span class="o">.</span><span class="n">from_pandas</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">preserve_index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">record</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">_file_record</span><span class="p">(</span><span class="n">table</span><span class="p">))</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="n">arrow</span> <span class="o">=</span> <span class="n">arrow</span><span class="o">.</span><span class="n">replace_schema_metadata</span><span class="p">(</span>
+        <span class="p">{</span><span class="o">**</span><span class="p">(</span><span class="n">arrow</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="n">FILE_METADATA_KEY</span><span class="p">:</span> <span class="n">record</span><span class="p">}</span>
+    <span class="p">)</span>
+    <span class="n">pq</span><span class="o">.</span><span class="n">write_table</span><span class="p">(</span><span class="n">arrow</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">file_checksum</span><span class="p">(</span><span class="n">path</span><span class="p">)</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_file_record</span><span class="p">(</span><span class="n">arrow</span><span class="p">:</span> <span class="n">pa</span><span class="o">.</span><span class="n">Table</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check a file's record: a known version, and labels that match its columns."""</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="p">(</span><span class="n">arrow</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">FILE_METADATA_KEY</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">raw</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> is not a CytoDxRx correction table"</span>
+        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">record</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"format_version"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">FORMAT_VERSION</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> is a correction table of format version "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'format_version'</span><span class="p">)</span><span class="si">}</span><span class="s2">; this CytoDxRx reads version "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">FORMAT_VERSION</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">column</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"run_id"</span><span class="p">,</span> <span class="n">RUN_ID</span><span class="p">),</span> <span class="p">(</span><span class="s2">"technical_artifact"</span><span class="p">,</span> <span class="n">TECHNICAL_ARTIFACT</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="o">!=</span> <span class="n">_single_value</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">column</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> differs between its metadata and its rows"</span>
+            <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="read_correction_table">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_table.read_correction_table">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_correction_table</span><span class="p">(</span>
-    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">checksum</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="n">checksum</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">run_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">technical_artifact</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read and check a correction table.</span>
 
@@ -408,7 +531,12 @@
 <span class="sd">    path : str or pathlib.Path</span>
 <span class="sd">        The parquet file.</span>
 <span class="sd">    checksum : str, optional</span>
-<span class="sd">        The expected SHA-256 checksum; a different file is an error.</span>
+<span class="sd">        The expected SHA-256 checksum; a different file is an error. The file</span>
+<span class="sd">        is read once, and the bytes that were checked are the bytes decoded.</span>
+<span class="sd">    run_id : str, optional</span>
+<span class="sd">        The run the table must come from.</span>
+<span class="sd">    technical_artifact : str, optional</span>
+<span class="sd">        The artifact the table must correct.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -418,14 +546,55 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    cytodxrx.exceptions.ExperimentError</span>
-<span class="sd">        If the checksum differs or the table is not a correction table.</span>
+<span class="sd">        If the checksum differs, the file is not a correction table of this</span>
+<span class="sd">        format version, or it comes from another run or artifact than expected.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">checksum</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">file_checksum</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">!=</span> <span class="n">checksum</span><span class="p">:</span>
+    <span class="c1"># hash and decode the same bytes, so a file replaced after the check cannot</span>
+    <span class="c1"># be used under the checksum the plan approved</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">checksum</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span> <span class="o">!=</span> <span class="n">checksum</span><span class="p">:</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> has changed since the correction plan was written"</span>
         <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">arrow</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">arrow</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
     <span class="n">check_correction_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+    <span class="n">_check_file_record</span><span class="p">(</span><span class="n">arrow</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">expected</span><span class="p">,</span> <span class="n">column</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">run_id</span><span class="p">,</span> <span class="n">RUN_ID</span><span class="p">),</span>
+        <span class="p">(</span><span class="n">technical_artifact</span><span class="p">,</span> <span class="n">TECHNICAL_ARTIFACT</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">_single_value</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">column</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">expected</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">found</span> <span class="o">!=</span> <span class="n">expected</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> has </span><span class="si">{</span><span class="n">column</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">found</span><span class="si">!r}</span><span class="s2">, not </span><span class="si">{</span><span class="n">expected</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">table</span></div>
+
+
+
+<div class="viewcode-block" id="stack_correction_tables">
+<a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_table.stack_correction_tables">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stack_correction_tables</span><span class="p">(</span><span class="n">tables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Stack correction tables of several artifacts or runs into one table.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tables : list of pandas.DataFrame</span>
+<span class="sd">        Correction tables, such as those of one plan.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        One row per table and well, with the metadata columns first and every</span>
+<span class="sd">        feature of any table; a feature that a table does not correct is 0 in</span>
+<span class="sd">        its rows, since that table does not shift it. Grouping on</span>
+<span class="sd">        ``Metadata_cytodxrx_technical_artifact`` gives each artifact's shift, for</span>
+<span class="sd">        use as a covariate.</span>
+<span class="sd">    """</span>
+    <span class="n">stacked</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">features</span> <span class="o">=</span> <span class="n">feature_columns</span><span class="p">(</span><span class="n">stacked</span><span class="p">)</span>
+    <span class="n">stacked</span><span class="p">[</span><span class="n">features</span><span class="p">]</span> <span class="o">=</span> <span class="n">stacked</span><span class="p">[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">TABLE_DTYPE</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">stacked</span><span class="p">[[</span><span class="o">*</span><span class="n">METADATA_COLUMNS</span><span class="p">,</span> <span class="o">*</span><span class="n">features</span><span class="p">]]</span></div>
 
 
 
@@ -444,7 +613,7 @@
 <span class="sd">        Profiles with ``Metadata_Plate`` and ``Metadata_Well``; several rows may</span>
 <span class="sd">        share a plate and well (single cells).</span>
 <span class="sd">    table : pandas.DataFrame</span>
-<span class="sd">        The correction table.</span>
+<span class="sd">        The correction table, or a sum of tables keyed on plate and well.</span>
 <span class="sd">    canonical_wells : numpy.ndarray, optional</span>
 <span class="sd">        The canonical well name of every row of ``profiles``; by default the</span>
 <span class="sd">        well column as it is.</span>
@@ -473,7 +642,9 @@
         <span class="n">uncovered</span> <span class="o">=</span> <span class="n">keys</span><span class="p">[</span><span class="n">position</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the correction table does not cover these plates and wells: </span><span class="si">{</span><span class="n">uncovered</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">features</span> <span class="o">=</span> <span class="p">[</span><span class="n">feature</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">indexed</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+    <span class="n">features</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">feature</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">feature_columns</span><span class="p">(</span><span class="n">indexed</span><span class="p">)</span> <span class="k">if</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">profiles</span><span class="o">.</span><span class="n">columns</span>
+    <span class="p">]</span>
     <span class="n">corrected</span> <span class="o">=</span> <span class="n">profiles</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">shift</span> <span class="o">=</span> <span class="n">indexed</span><span class="p">[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)[</span><span class="n">position</span><span class="p">]</span>
     <span class="n">corrected</span><span class="p">[</span><span class="n">features</span><span class="p">]</span> <span class="o">=</span> <span class="n">profiles</span><span class="p">[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">+</span> <span class="n">shift</span>
@@ -511,7 +682,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

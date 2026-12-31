@@ -209,7 +209,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../../artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../corrections.html">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -270,7 +275,11 @@
     <span class="n">check_labels_against_position</span><span class="p">,</span>
     <span class="n">labels_from_platemaps</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">SIGNIFICANCE_LEVEL</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">MIN_CONTROL_WELLS_FOR_CELL_COUNT</span><span class="p">,</span>
+    <span class="n">MIN_INTERIOR_CONTROLS_PER_LAYOUT</span><span class="p">,</span>
+    <span class="n">SIGNIFICANCE_LEVEL</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLATE</span><span class="p">,</span> <span class="n">build_experiment_design</span><span class="p">,</span> <span class="n">read_platemaps</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment</span><span class="w"> </span><span class="kn">import</span> <span class="n">Experiment</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentFile</span>
@@ -392,6 +401,63 @@
     <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">to_json</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s2">"records"</span><span class="p">))</span>
 
 
+<div class="viewcode-block" id="check_design_minimums">
+<a class="viewcode-back" href="../../python-api.html#cytodxrx.inspect_design.check_design_minimums">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_design_minimums</span><span class="p">(</span><span class="n">design</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Compare a design's control wells with the minimums of the design study.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    design : pandas.DataFrame</span>
+<span class="sd">        The experiment design, as `cytodxrx.design.build_experiment_design`</span>
+<span class="sd">        builds it.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``interior_controls``: for each plate layout, its control wells in</span>
+<span class="sd">        columns that hold compounds, and whether they are below</span>
+<span class="sd">        `cytodxrx.decision_rules.MIN_INTERIOR_CONTROLS_PER_LAYOUT`;</span>
+<span class="sd">        ``control_wells``: for each plate, its control wells, and whether they</span>
+<span class="sd">        are below `cytodxrx.decision_rules.MIN_CONTROL_WELLS_FOR_CELL_COUNT`;</span>
+<span class="sd">        and the two minimums.</span>
+<span class="sd">    """</span>
+    <span class="n">layouts</span> <span class="o">=</span> <span class="n">find_plate_layouts</span><span class="p">(</span><span class="n">design</span><span class="p">)</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="n">PLATE</span><span class="p">)[</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">]</span>
+    <span class="n">in_use</span> <span class="o">=</span> <span class="n">design</span><span class="p">[</span><span class="n">design</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"empty"</span><span class="p">]</span>
+    <span class="n">compound_columns</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
+        <span class="n">in_use</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">in_use</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"compound"</span><span class="p">,</span> <span class="s2">"Metadata_Column"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">controls</span> <span class="o">=</span> <span class="n">in_use</span><span class="p">[</span><span class="n">in_use</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"control"</span><span class="p">]</span>
+    <span class="n">interior</span> <span class="o">=</span> <span class="n">controls</span><span class="p">[</span><span class="n">controls</span><span class="p">[</span><span class="s2">"Metadata_Column"</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">compound_columns</span><span class="p">)]</span>
+    <span class="n">first_plates</span> <span class="o">=</span> <span class="n">layouts</span><span class="o">.</span><span class="n">reset_index</span><span class="p">()</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">)</span>
+    <span class="n">per_layout</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"plate_layout"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">]),</span>
+            <span class="s2">"interior_controls"</span><span class="p">:</span> <span class="nb">int</span><span class="p">((</span><span class="n">interior</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span> <span class="o">==</span> <span class="n">row</span><span class="p">[</span><span class="n">PLATE</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">first_plates</span><span class="o">.</span><span class="n">iterrows</span><span class="p">()</span>
+    <span class="p">]</span>
+    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">per_layout</span><span class="p">:</span>
+        <span class="n">entry</span><span class="p">[</span><span class="s2">"below_minimum"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">entry</span><span class="p">[</span><span class="s2">"interior_controls"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">MIN_INTERIOR_CONTROLS_PER_LAYOUT</span>
+        <span class="p">)</span>
+    <span class="n">per_plate</span> <span class="o">=</span> <span class="n">controls</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">PLATE</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">layouts</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"min_interior_controls_per_layout"</span><span class="p">:</span> <span class="n">MIN_INTERIOR_CONTROLS_PER_LAYOUT</span><span class="p">,</span>
+        <span class="s2">"min_control_wells_for_cell_count"</span><span class="p">:</span> <span class="n">MIN_CONTROL_WELLS_FOR_CELL_COUNT</span><span class="p">,</span>
+        <span class="s2">"interior_controls"</span><span class="p">:</span> <span class="n">per_layout</span><span class="p">,</span>
+        <span class="s2">"control_wells"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"plate"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">plate</span><span class="p">),</span>
+                <span class="s2">"control_wells"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">),</span>
+                <span class="s2">"below_minimum"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">count</span> <span class="o">&lt;</span> <span class="n">MIN_CONTROL_WELLS_FOR_CELL_COUNT</span><span class="p">),</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">plate</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">per_plate</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">],</span>
+    <span class="p">}</span></div>
+
+
+
 <div class="viewcode-block" id="inspect_experiment">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.inspect_design.inspect_experiment">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">inspect_experiment</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">:</span> <span class="n">ExperimentFile</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
@@ -418,8 +484,9 @@
 <span class="sd">        - ``limitations``: the control wells that differ in a platemap column</span>
 <span class="sd">          (those columns, ``biology_columns``, divide the wells into kinds, and</span>
 <span class="sd">          the grades compare only wells of one kind), the plate layouts whose</span>
-<span class="sd">          compounds follow their identifier order, and the label test if the</span>
-<span class="sd">          experiment file names a label column.</span>
+<span class="sd">          compounds follow their identifier order, the label test if the</span>
+<span class="sd">          experiment file names a label column, and the design minimums</span>
+<span class="sd">          (`check_design_minimums`).</span>
 <span class="sd">    """</span>
     <span class="n">columns</span> <span class="o">=</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">platemap_columns</span>
     <span class="n">platemaps</span><span class="p">,</span> <span class="n">experiment</span> <span class="o">=</span> <span class="n">_read_experiment</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">)</span>
@@ -453,6 +520,7 @@
             <span class="s2">"level_per_test"</span><span class="p">:</span> <span class="n">order_level</span><span class="p">,</span>
             <span class="s2">"plate_layouts"</span><span class="p">:</span> <span class="n">_records</span><span class="p">(</span><span class="n">identifier_order</span><span class="p">),</span>
         <span class="p">},</span>
+        <span class="s2">"design_minimums"</span><span class="p">:</span> <span class="n">check_design_minimums</span><span class="p">(</span><span class="n">design</span><span class="p">),</span>
     <span class="p">}</span>
     <span class="k">if</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">label_column</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">labels</span> <span class="o">=</span> <span class="n">labels_from_platemaps</span><span class="p">(</span>
@@ -561,6 +629,21 @@
         <span class="s2">"plate layouts in identifier order: "</span>
         <span class="o">+</span> <span class="p">(</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span> <span class="k">for</span> <span class="n">layout</span> <span class="ow">in</span> <span class="n">following</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"none"</span><span class="p">),</span>
     <span class="p">]</span>
+    <span class="n">minimums</span> <span class="o">=</span> <span class="n">limitations</span><span class="p">[</span><span class="s2">"design_minimums"</span><span class="p">]</span>
+    <span class="n">few_interior</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"plate_layout"</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">minimums</span><span class="p">[</span><span class="s2">"interior_controls"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"below_minimum"</span><span class="p">]</span>
+    <span class="p">]</span>
+    <span class="n">few_controls</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">entry</span><span class="p">[</span><span class="s2">"plate"</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">minimums</span><span class="p">[</span><span class="s2">"control_wells"</span><span class="p">]</span> <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"below_minimum"</span><span class="p">]</span>
+    <span class="p">]</span>
+    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">"plate layouts with fewer than </span><span class="si">{</span><span class="n">minimums</span><span class="p">[</span><span class="s1">'min_interior_controls_per_layout'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="s2">" controls among the compounds: "</span> <span class="o">+</span> <span class="p">(</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">few_interior</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"none"</span><span class="p">),</span>
+        <span class="sa">f</span><span class="s2">"plates with fewer than </span><span class="si">{</span><span class="n">minimums</span><span class="p">[</span><span class="s1">'min_control_wells_for_cell_count'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="sa">f</span><span class="s2">" control wells: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">few_controls</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">minimums</span><span class="p">[</span><span class="s1">'control_wells'</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="p">]</span>
     <span class="k">if</span> <span class="s2">"labels"</span> <span class="ow">in</span> <span class="n">limitations</span><span class="p">:</span>
         <span class="n">label_summary</span> <span class="o">=</span> <span class="n">limitations</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span>
         <span class="n">flagged</span> <span class="o">=</span> <span class="p">[</span>
@@ -606,7 +689,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

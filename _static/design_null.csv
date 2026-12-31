@@ -1,0 +1,133 @@
+screen,design,technical_artifact,screens,tested,fired
+CPJUMP1 A549,0 interior DMSO,cell_count,200,1.0,0.015
+CPJUMP1 A549,0 interior DMSO,control_column_offset,200,1.0,0.0
+CPJUMP1 A549,0 interior DMSO,control_interior_offset,200,0.0,0.0
+CPJUMP1 A549,0 interior DMSO,tilt,200,1.0,0.005
+CPJUMP1 A549,16 interior DMSO in edge rows,cell_count,200,1.0,0.015
+CPJUMP1 A549,16 interior DMSO in edge rows,control_column_offset,200,1.0,0.015
+CPJUMP1 A549,16 interior DMSO in edge rows,control_interior_offset,200,1.0,0.01
+CPJUMP1 A549,16 interior DMSO in edge rows,tilt,200,1.0,0.005
+CPJUMP1 A549,16 interior DMSO in one column,cell_count,200,1.0,0.005
+CPJUMP1 A549,16 interior DMSO in one column,control_column_offset,200,1.0,0.01
+CPJUMP1 A549,16 interior DMSO in one column,control_interior_offset,200,0.0,0.0
+CPJUMP1 A549,16 interior DMSO in one column,tilt,200,1.0,0.0
+CPJUMP1 A549,3 plates per layout,cell_count,200,1.0,0.0
+CPJUMP1 A549,3 plates per layout,control_column_offset,200,1.0,0.0
+CPJUMP1 A549,3 plates per layout,control_interior_offset,200,1.0,0.0
+CPJUMP1 A549,3 plates per layout,tilt,200,1.0,0.0
+CPJUMP1 A549,32 interior DMSO,cell_count,200,1.0,0.005
+CPJUMP1 A549,32 interior DMSO,control_column_offset,200,1.0,0.015
+CPJUMP1 A549,32 interior DMSO,control_interior_offset,200,1.0,0.0
+CPJUMP1 A549,32 interior DMSO,tilt,200,1.0,0.005
+CPJUMP1 A549,4 interior DMSO,cell_count,200,1.0,0.0
+CPJUMP1 A549,4 interior DMSO,control_column_offset,200,1.0,0.01
+CPJUMP1 A549,4 interior DMSO,control_interior_offset,200,1.0,0.015
+CPJUMP1 A549,4 interior DMSO,tilt,200,1.0,0.03
+CPJUMP1 A549,4 plates per layout,cell_count,200,1.0,0.01
+CPJUMP1 A549,4 plates per layout,control_column_offset,200,1.0,0.005
+CPJUMP1 A549,4 plates per layout,control_interior_offset,200,1.0,0.01
+CPJUMP1 A549,4 plates per layout,tilt,200,1.0,0.0
+CPJUMP1 A549,8 interior DMSO,cell_count,200,1.0,0.005
+CPJUMP1 A549,8 interior DMSO,control_column_offset,200,1.0,0.01
+CPJUMP1 A549,8 interior DMSO,control_interior_offset,200,1.0,0.015
+CPJUMP1 A549,8 interior DMSO,tilt,200,1.0,0.005
+CPJUMP1 A549,base,cell_count,1000,1.0,0.006
+CPJUMP1 A549,base,control_column_offset,1000,1.0,0.009
+CPJUMP1 A549,base,control_interior_offset,1000,1.0,0.007
+CPJUMP1 A549,base,tilt,1000,1.0,0.003
+CPJUMP1 A549,four control columns,cell_count,200,1.0,0.005
+CPJUMP1 A549,four control columns,control_column_offset,200,1.0,0.0
+CPJUMP1 A549,four control columns,control_interior_offset,200,1.0,0.01
+CPJUMP1 A549,four control columns,tilt,200,1.0,0.0
+CPJUMP1 A549,no control columns,cell_count,200,1.0,0.0
+CPJUMP1 A549,no control columns,control_column_offset,200,0.0,0.0
+CPJUMP1 A549,no control columns,control_interior_offset,200,0.0,0.0
+CPJUMP1 A549,no control columns,tilt,200,1.0,0.005
+cardiac screen,0 interior DMSO,cell_count,200,1.0,0.0
+cardiac screen,0 interior DMSO,control_column_offset,200,1.0,0.005
+cardiac screen,0 interior DMSO,control_interior_offset,200,0.0,0.0
+cardiac screen,0 interior DMSO,tilt,200,1.0,0.01
+cardiac screen,16 interior DMSO in edge rows,cell_count,200,1.0,0.0
+cardiac screen,16 interior DMSO in edge rows,control_column_offset,200,1.0,0.005
+cardiac screen,16 interior DMSO in edge rows,control_interior_offset,200,1.0,0.0
+cardiac screen,16 interior DMSO in edge rows,tilt,200,1.0,0.015
+cardiac screen,16 interior DMSO in one column,cell_count,200,1.0,0.01
+cardiac screen,16 interior DMSO in one column,control_column_offset,200,1.0,0.0
+cardiac screen,16 interior DMSO in one column,control_interior_offset,200,0.0,0.0
+cardiac screen,16 interior DMSO in one column,tilt,200,1.0,0.0
+cardiac screen,3 plates per layout,cell_count,200,1.0,0.005
+cardiac screen,3 plates per layout,control_column_offset,200,1.0,0.0
+cardiac screen,3 plates per layout,control_interior_offset,200,1.0,0.0
+cardiac screen,3 plates per layout,tilt,200,1.0,0.005
+cardiac screen,32 interior DMSO,cell_count,200,1.0,0.005
+cardiac screen,32 interior DMSO,control_column_offset,200,1.0,0.0
+cardiac screen,32 interior DMSO,control_interior_offset,200,1.0,0.0
+cardiac screen,32 interior DMSO,tilt,200,1.0,0.005
+cardiac screen,4 interior DMSO,cell_count,200,1.0,0.005
+cardiac screen,4 interior DMSO,control_column_offset,200,1.0,0.0
+cardiac screen,4 interior DMSO,control_interior_offset,200,1.0,0.005
+cardiac screen,4 interior DMSO,tilt,200,1.0,0.005
+cardiac screen,4 plates per layout,cell_count,200,1.0,0.0
+cardiac screen,4 plates per layout,control_column_offset,200,1.0,0.01
+cardiac screen,4 plates per layout,control_interior_offset,200,1.0,0.005
+cardiac screen,4 plates per layout,tilt,200,1.0,0.0
+cardiac screen,8 interior DMSO,cell_count,200,1.0,0.0
+cardiac screen,8 interior DMSO,control_column_offset,200,1.0,0.0
+cardiac screen,8 interior DMSO,control_interior_offset,200,1.0,0.0
+cardiac screen,8 interior DMSO,tilt,200,1.0,0.005
+cardiac screen,base,cell_count,1000,1.0,0.006
+cardiac screen,base,control_column_offset,1000,1.0,0.009
+cardiac screen,base,control_interior_offset,1000,1.0,0.004
+cardiac screen,base,tilt,1000,1.0,0.005
+cardiac screen,four control columns,cell_count,200,1.0,0.01
+cardiac screen,four control columns,control_column_offset,200,1.0,0.0
+cardiac screen,four control columns,control_interior_offset,200,1.0,0.0
+cardiac screen,four control columns,tilt,200,1.0,0.005
+cardiac screen,no control columns,cell_count,200,1.0,0.0
+cardiac screen,no control columns,control_column_offset,200,0.0,0.0
+cardiac screen,no control columns,control_interior_offset,200,0.0,0.0
+cardiac screen,no control columns,tilt,200,1.0,0.0
+pccma CHP-134,0 interior DMSO,cell_count,200,1.0,0.005
+pccma CHP-134,0 interior DMSO,control_column_offset,200,1.0,0.015
+pccma CHP-134,0 interior DMSO,control_interior_offset,200,0.0,0.0
+pccma CHP-134,0 interior DMSO,tilt,200,1.0,0.01
+pccma CHP-134,16 interior DMSO in edge rows,cell_count,200,1.0,0.0
+pccma CHP-134,16 interior DMSO in edge rows,control_column_offset,200,1.0,0.0
+pccma CHP-134,16 interior DMSO in edge rows,control_interior_offset,200,1.0,0.005
+pccma CHP-134,16 interior DMSO in edge rows,tilt,200,1.0,0.0
+pccma CHP-134,16 interior DMSO in one column,cell_count,200,1.0,0.005
+pccma CHP-134,16 interior DMSO in one column,control_column_offset,200,1.0,0.0
+pccma CHP-134,16 interior DMSO in one column,control_interior_offset,200,0.0,0.0
+pccma CHP-134,16 interior DMSO in one column,tilt,200,1.0,0.0
+pccma CHP-134,3 plates per layout,cell_count,200,1.0,0.0
+pccma CHP-134,3 plates per layout,control_column_offset,200,1.0,0.0
+pccma CHP-134,3 plates per layout,control_interior_offset,200,1.0,0.005
+pccma CHP-134,3 plates per layout,tilt,200,1.0,0.0
+pccma CHP-134,32 interior DMSO,cell_count,200,1.0,0.0
+pccma CHP-134,32 interior DMSO,control_column_offset,200,1.0,0.01
+pccma CHP-134,32 interior DMSO,control_interior_offset,200,1.0,0.0
+pccma CHP-134,32 interior DMSO,tilt,200,1.0,0.0
+pccma CHP-134,4 interior DMSO,cell_count,200,1.0,0.0
+pccma CHP-134,4 interior DMSO,control_column_offset,200,1.0,0.005
+pccma CHP-134,4 interior DMSO,control_interior_offset,200,1.0,0.005
+pccma CHP-134,4 interior DMSO,tilt,200,1.0,0.0
+pccma CHP-134,4 plates per layout,cell_count,200,1.0,0.015
+pccma CHP-134,4 plates per layout,control_column_offset,200,1.0,0.015
+pccma CHP-134,4 plates per layout,control_interior_offset,200,1.0,0.005
+pccma CHP-134,4 plates per layout,tilt,200,1.0,0.005
+pccma CHP-134,8 interior DMSO,cell_count,200,1.0,0.015
+pccma CHP-134,8 interior DMSO,control_column_offset,200,1.0,0.0
+pccma CHP-134,8 interior DMSO,control_interior_offset,200,1.0,0.0
+pccma CHP-134,8 interior DMSO,tilt,200,1.0,0.005
+pccma CHP-134,base,cell_count,1000,1.0,0.003
+pccma CHP-134,base,control_column_offset,1000,1.0,0.006
+pccma CHP-134,base,control_interior_offset,1000,1.0,0.007
+pccma CHP-134,base,tilt,1000,1.0,0.002
+pccma CHP-134,four control columns,cell_count,200,1.0,0.015
+pccma CHP-134,four control columns,control_column_offset,200,1.0,0.015
+pccma CHP-134,four control columns,control_interior_offset,200,1.0,0.01
+pccma CHP-134,four control columns,tilt,200,1.0,0.0
+pccma CHP-134,no control columns,cell_count,200,1.0,0.0
+pccma CHP-134,no control columns,control_column_offset,200,0.0,0.0
+pccma CHP-134,no control columns,control_interior_offset,200,0.0,0.0
+pccma CHP-134,no control columns,tilt,200,1.0,0.005

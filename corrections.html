@@ -210,7 +210,12 @@
 <li class="toctree-l1"><a class="reference internal" href="artifacts.html">Technical artifacts</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Corrections</a></li>
 <li class="toctree-l1"><a class="reference internal" href="statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Plate design</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="correction-tables.html">Correction tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="single-cells.html">Single cells and large files</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
@@ -278,7 +283,7 @@
 <tr class="row-odd"><td><p>2</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code></p></td>
 <td><p>original</p></td>
-<td><p>maps the wells of each column outside the compound columns onto the same control on the same kind of cells among the compounds, keeping ranks</p></td>
+<td><p>moves the outer wells of each plate by its offset from the same control on the same kind of cells among the plate’s compounds, shrunk toward the experiment’s other plates</p></td>
 </tr>
 <tr class="row-even"><td><p>3</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cell_count</span></code></p></td>
@@ -298,10 +303,10 @@ The control-to-interior offset, for example, can be separated only when controls
 Two safeguards keep biology out, and they are separate:</p>
 <ul class="simple">
 <li><p><strong>The design gate</strong> (inspect): a correction is proposed only when the design can separate it from biology.</p></li>
-<li><p><strong>Fitting within kinds</strong>: each correction compares only wells of the same kind of cells (from the <code class="docutils literal notranslate"><span class="pre">biology_columns</span></code> of the experiment file) and, for controls, of the same control. The control-column offset matches within control and kind; the control-to-interior offset matches the same control on the same kind; the cell-count slope is fitted within plate, column, control and kind; the technical count map is one map fitted over all wells after their log counts are centered within plate, kind and control (so a kind or control that sits at its own positions does not shape it); the tilt’s compound profiles are formed per kind, never averaging two kinds, and centered within layout (or plate) and kind before one map is fitted and tested.</p></li>
+<li><p><strong>Fitting within kinds</strong>: each correction compares only wells of the same kind of cells (from the <code class="docutils literal notranslate"><span class="pre">biology_columns</span></code> of the experiment file) and, for controls, of the same control. The control-column offset matches within control and kind; the control-to-interior offset compares the same control on the same kind, plate by plate, and shrinks each plate’s offset toward the experiment’s other plates (not a layout’s, which are often only two), so that the noise of a few interior controls moves a plate less; the cell-count slope is fitted within plate, column, control and kind; the technical count map is one map fitted over all wells after their log counts are centered within plate, kind and control (so a kind or control that sits at its own positions does not shape it); the tilt’s compound profiles are formed per kind, never averaging two kinds, and centered within layout (or plate) and kind before one map is fitted and tested.</p></li>
 </ul>
 <p>The one exception is the pccma option of the control-to-interior offset, <code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code>, which maps the outer columns onto all compound wells of a layout, whatever their kind; it assumes that most compounds do nothing and that the kinds of cells do not differ, and discover never uses it.
-The two control-column offsets are fitted plate by plate (or layout by layout), so they are graded on each platemap alone.</p>
+The two control-column offsets are fitted plate by plate (<code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code>: layout by layout), so they are graded on each platemap alone.</p>
 <p>Every correction is a constant per well and feature that is added to the profiles, in their original units.
 The plate-scaled corrections work on values centered on each plate’s control median and divided by 1.4826 times the control MAD, with one scale fitted after the two control-column corrections; their shifts are multiplied back by that scale.
 Features that do not vary in the controls of every plate are left out of the plate-scaled corrections, and features with a value that is not finite are left out of all of them.</p>
@@ -358,8 +363,8 @@ Seal et al. (2026) and Rezvani et al. (2022), cited in <code class="docutils lit
 <td><p>columns, within each plate and kind</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code></p></td>
-<td><p>share of the within-layout variance that lies between the outer columns and their interior reference</p></td>
-<td><p>the two labels, within layout, control and kind</p></td>
+<td><p>share of the within-plate variance that lies between the outer columns and their interior reference</p></td>
+<td><p>the two labels, within plate, control and kind</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cell_count</span></code></p></td>
 <td><p>squared correlation between the log cell count and each feature of the control wells, within plate, column and kind</p></td>
@@ -453,7 +458,7 @@ The tests check that each detector finds its artifact when it is planted, that f
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5b6a99c2"></script>
+</div><script src="_static/documentation_options.js?v=f48226ad"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
