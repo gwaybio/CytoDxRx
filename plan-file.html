@@ -220,6 +220,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="glossary.html">Glossary</a></li>
@@ -266,7 +267,7 @@
 <h1>The correction plan file<a class="headerlink" href="#the-correction-plan-file" title="Link to this heading">¶</a></h1>
 <p><code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">discover</span></code> writes a correction plan file, <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code>, into a new folder of its run, <code class="docutils literal notranslate"><span class="pre">&lt;output-dir&gt;/&lt;run_id&gt;/</span></code>, next to the correction tables (<code class="docutils literal notranslate"><span class="pre">corrections/</span></code>, see <a class="reference internal" href="correction-tables.html"><span class="std std-doc">Correction tables</span></a>), the inspection (<code class="docutils literal notranslate"><span class="pre">inspection.json</span></code>) and the report (<code class="docutils literal notranslate"><span class="pre">report.html</span></code>, see <a class="reference internal" href="report.html"><span class="std std-doc">The report</span></a>).
 A person reads the report, changes the <code class="docutils literal notranslate"><span class="pre">status</span></code> of entries, and <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">apply</span></code> uses only the approved entries.</p>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">cytodxrx_plan</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">cytodxrx_plan</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
 <span class="nt">software_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1.0</span>
 <span class="nt">run_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20261217T153045Z-1a2b3c4d</span><span class="w">     </span><span class="c1"># the discover run; the report shows it too</span>
 <span class="nt">experiment_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../experiment.yaml</span><span class="w">   </span><span class="c1"># relative to the plan</span>
@@ -275,6 +276,11 @@ A person reads the report, changes the <code class="docutils literal notranslate
 <span class="w">  </span><span class="nt">plates</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">BR00149332</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">BR00149333</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">wells</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">768</span>
 <span class="w">  </span><span class="nt">features</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2996</span>
+<span class="nt">input_fingerprint</span><span class="p">:</span><span class="w">                    </span><span class="c1"># SHA-256 of the files discover read</span>
+<span class="w">  </span><span class="nt">experiment_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a1b2...</span>
+<span class="w">  </span><span class="nt">barcode_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">c3d4...</span>
+<span class="w">  </span><span class="nt">platemaps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">layout_0.csv</span><span class="p">:</span><span class="w"> </span><span class="nv">e5f6...</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">profiles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">profiles.parquet</span><span class="p">:</span><span class="w"> </span><span class="nv">7890...</span><span class="p p-Indicator">}</span>
 <span class="nt">decision_rules</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">significance_level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
 <span class="w">  </span><span class="nt">n_permutations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">199</span>
@@ -286,6 +292,7 @@ A person reads the report, changes the <code class="docutils literal notranslate
 <span class="w">    </span><span class="nt">found</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">    </span><span class="nt">identifiability</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">under_assumption</span><span class="w"> </span><span class="c1"># by_design, under_assumption or not_identifiable</span>
 <span class="w">    </span><span class="nt">assumptions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">compounds are placed independently of position</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">acknowledged_assumptions</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># set to true when approving under_assumption</span>
 <span class="w">    </span><span class="nt">applied_before</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">control_column_offset</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">control_interior_offset</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">cell_count</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">evidence</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">statistic</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.27</span>
@@ -299,6 +306,7 @@ A person reads the report, changes the <code class="docutils literal notranslate
 <span class="w">      </span><span class="nt">sha256</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5f1c...</span><span class="w">                 </span><span class="c1"># apply stops if the file changed</span>
 <span class="w">      </span><span class="nt">corrected_features</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2587</span>
 <span class="w">    </span><span class="nt">notes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">tilt fitted on 8579 compound wells in 9 plate layouts</span><span class="p p-Indicator">]</span>
+<span class="nt">plan_integrity_sha256</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9a8b...</span><span class="w">        </span><span class="c1"># covers everything except status and acknowledged_assumptions</span>
 </pre></div>
 </div>
 <p>There is one entry per tested artifact, in the correction order.</p>
@@ -317,10 +325,12 @@ Earlier runs are kept until a person deletes them.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">discover</span></code> proposes an entry when its test finds the artifact and the design can separate it from biology; otherwise it writes the entry as <code class="docutils literal notranslate"><span class="pre">rejected</span></code>.
 <code class="docutils literal notranslate"><span class="pre">--include</span></code> proposes an identifiable artifact even if its test does not find it, and <code class="docutils literal notranslate"><span class="pre">--exclude</span></code> leaves an artifact out.</p></li>
-<li><p>A person changes an entry to <code class="docutils literal notranslate"><span class="pre">approved</span></code> or <code class="docutils literal notranslate"><span class="pre">rejected</span></code>.
-Nothing else in the file is meant to be edited by hand.</p></li>
+<li><p>In a version 3 plan, a person changes an entry’s <code class="docutils literal notranslate"><span class="pre">status</span></code> to <code class="docutils literal notranslate"><span class="pre">approved</span></code> or <code class="docutils literal notranslate"><span class="pre">rejected</span></code> and, for <code class="docutils literal notranslate"><span class="pre">under_assumption</span></code> entries, sets <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions:</span> <span class="pre">true</span></code> after reviewing its listed <code class="docutils literal notranslate"><span class="pre">assumptions</span></code>.
+Nothing else in a version 3 plan may be edited: <code class="docutils literal notranslate"><span class="pre">plan_integrity_sha256</span></code> covers every other field, and <code class="docutils literal notranslate"><span class="pre">apply</span></code> stops if any other field was modified.
+In version 1 and 2 plans, change only <code class="docutils literal notranslate"><span class="pre">status</span></code> (do not add <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">apply</span></code> applies only <code class="docutils literal notranslate"><span class="pre">approved</span></code> entries, in the package’s fixed order.</p></li>
 <li><p>An entry that is <code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code>, or that could not be fitted, cannot be approved.</p></li>
+<li><p>An entry that is <code class="docutils literal notranslate"><span class="pre">under_assumption</span></code> can be approved only when <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions:</span> <span class="pre">true</span></code> (version 3 plans).</p></li>
 <li><p>Each entry was fitted after the corrections in its <code class="docutils literal notranslate"><span class="pre">applied_before</span></code>.
 It can be approved only if those are exactly the approved entries before it; otherwise its table does not fit the approved corrections, and <code class="docutils literal notranslate"><span class="pre">apply</span></code> stops and asks for <code class="docutils literal notranslate"><span class="pre">discover</span></code> to be run again with that choice.</p></li>
 <li><p>Unknown keys are an error, so a typo cannot silently change what is applied.</p></li>
@@ -335,7 +345,8 @@ Two <code class="docutils literal notranslate"><span class="pre">apply</span></c
 <h2>Versions<a class="headerlink" href="#versions" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">cytodxrx_plan</span></code> is the version of this format.
 A change that an older CytoDxRx could not read raises it by one, and <code class="docutils literal notranslate"><span class="pre">read_correction_plan</span></code> keeps reading the older versions it lists in <code class="docutils literal notranslate"><span class="pre">SUPPORTED_VERSIONS</span></code>.
-Version 2 added <code class="docutils literal notranslate"><span class="pre">run_id</span></code>; a version 1 plan has none and is still read and applied.</p>
+Version 2 added <code class="docutils literal notranslate"><span class="pre">run_id</span></code>; a version 1 plan has none and is still read and applied.
+Version 3 added <code class="docutils literal notranslate"><span class="pre">input_fingerprint</span></code>, <code class="docutils literal notranslate"><span class="pre">plan_integrity_sha256</span></code>, and <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions</span></code>; version 1 and 2 plans are still read and applied.</p>
 </section>
 </section>
 
@@ -368,7 +379,7 @@ Version 2 added <code class="docutils literal notranslate"><span class="pre">run
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -409,7 +420,7 @@ Version 2 added <code class="docutils literal notranslate"><span class="pre">run
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="_static/documentation_options.js?v=779b1543"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

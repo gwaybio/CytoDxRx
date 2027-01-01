@@ -16,7 +16,14 @@
    "cell_type": "code",
    "execution_count": 1,
    "id": "7a9e9f1f",
-   "metadata": {},
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-12-31T13:27:24.444938Z",
+     "iopub.status.busy": "2026-12-31T13:27:24.444823Z",
+     "iopub.status.idle": "2026-12-31T13:27:25.309332Z",
+     "shell.execute_reply": "2026-12-31T13:27:25.308717Z"
+    }
+   },
    "outputs": [
     {
      "name": "stdout",
@@ -73,7 +80,14 @@
    "cell_type": "code",
    "execution_count": 2,
    "id": "340ba641",
-   "metadata": {},
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-12-31T13:27:25.310798Z",
+     "iopub.status.busy": "2026-12-31T13:27:25.310673Z",
+     "iopub.status.idle": "2026-12-31T13:27:25.382317Z",
+     "shell.execute_reply": "2026-12-31T13:27:25.381828Z"
+    }
+   },
    "outputs": [
     {
      "name": "stdout",
@@ -96,6 +110,8 @@
       "\n",
       "control wells differ in: nothing\n",
       "plate layouts in identifier order: none\n",
+      "plate layouts with fewer than 16 controls among the compounds: 1, 2, 3, 4\n",
+      "plates with fewer than 48 control wells: 8 of 8\n",
       "\n"
      ]
     }
@@ -118,7 +134,14 @@
    "cell_type": "code",
    "execution_count": 3,
    "id": "e7a82311",
-   "metadata": {},
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-12-31T13:27:25.383677Z",
+     "iopub.status.busy": "2026-12-31T13:27:25.383572Z",
+     "iopub.status.idle": "2026-12-31T13:27:26.114872Z",
+     "shell.execute_reply": "2026-12-31T13:27:26.114364Z"
+    }
+   },
    "outputs": [
     {
      "data": {
@@ -227,11 +250,21 @@
    "cell_type": "code",
    "execution_count": 4,
    "id": "818df6d0",
-   "metadata": {},
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-12-31T13:27:26.115982Z",
+     "iopub.status.busy": "2026-12-31T13:27:26.115879Z",
+     "iopub.status.idle": "2026-12-31T13:27:26.118004Z",
+     "shell.execute_reply": "2026-12-31T13:27:26.117602Z"
+    }
+   },
    "outputs": [],
    "source": [
     "plan = result.plan_path\n",
-    "_ = plan.write_text(plan.read_text().replace(\"status: proposed\", \"status: approved\"))"
+    "text = plan.read_text()\n",
+    "text = text.replace(\"status: proposed\", \"status: approved\")\n",
+    "text = text.replace(\"acknowledged_assumptions: false\", \"acknowledged_assumptions: true\")\n",
+    "_ = plan.write_text(text)"
    ]
   },
   {
@@ -248,7 +281,14 @@
    "cell_type": "code",
    "execution_count": 5,
    "id": "e8062302",
-   "metadata": {},
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-12-31T13:27:26.118851Z",
+     "iopub.status.busy": "2026-12-31T13:27:26.118755Z",
+     "iopub.status.idle": "2026-12-31T13:27:26.149069Z",
+     "shell.execute_reply": "2026-12-31T13:27:26.148422Z"
+    }
+   },
    "outputs": [
     {
      "data": {
@@ -280,7 +320,14 @@
    "cell_type": "code",
    "execution_count": 6,
    "id": "5bade535",
-   "metadata": {},
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-12-31T13:27:26.150221Z",
+     "iopub.status.busy": "2026-12-31T13:27:26.150083Z",
+     "iopub.status.idle": "2026-12-31T13:27:26.180889Z",
+     "shell.execute_reply": "2026-12-31T13:27:26.180360Z"
+    }
+   },
    "outputs": [
     {
      "data": {
@@ -318,7 +365,14 @@
    "cell_type": "code",
    "execution_count": 7,
    "id": "fe4bf50c",
-   "metadata": {},
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2026-12-31T13:27:26.181924Z",
+     "iopub.status.busy": "2026-12-31T13:27:26.181820Z",
+     "iopub.status.idle": "2026-12-31T13:27:26.421401Z",
+     "shell.execute_reply": "2026-12-31T13:27:26.420693Z"
+    }
+   },
    "outputs": [
     {
      "name": "stdout",
@@ -359,7 +413,7 @@
    "name": "python",
    "nbconvert_exporter": "python",
    "pygments_lexer": "ipython3",
-   "version": "3.14.5"
+   "version": "3.14.7"
   }
  },
  "nbformat": 4,

@@ -3,7 +3,7 @@
 A **technical artifact** is a technical effect on well profiles that is not biology.
 This page names the technical artifacts CytoDxRx is built around.
 Each technical artifact is added only when it has a detector, a fit and a validation.
-Nothing is implemented yet.
+See [corrections](corrections.md) for the four artifacts currently implemented.
 The literature behind the names is in the `references` of [CITATION.cff](https://github.com/WayScience/CytoDxRx/blob/main/CITATION.cff), where each `scope` says what the paper supports.
 Tilt, control-column offset, parity, quadrant and local spatial have no published reference there and are CytoDxRx's own names.
 

@@ -6,7 +6,6 @@
 - **covariate effect**: a technical artifact driven by a measured covariate, such as cell count or confluence.
 - **platemap**: the file that says what is in each well.
   A barcode-to-platemap table links plates to platemaps.
-  A **plate layout** is a set of plates sharing the same arrangement.
 - **identifiability grade**: whether a technical artifact can be separated from biology in a design: by design, under an assumption, or not at all.
 - **correction plan file**: the proposed corrections with their evidence; a person approves entries before anything is applied.
 - **correction table**: the constant that a correction adds to every well and feature, keyed on plate and well, in original units.

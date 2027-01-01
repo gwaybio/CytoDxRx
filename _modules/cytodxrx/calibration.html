@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -502,6 +503,8 @@
 <span class="sd">        ``p**2 / sum(r_ij**2)`` over the correlation matrix ``r`` of ``p``</span>
 <span class="sd">        features: ``p`` for independent features, 1 when all are one.</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">noise</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">noise</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
     <span class="n">correlation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">corrcoef</span><span class="p">(</span><span class="n">noise</span><span class="p">,</span> <span class="n">rowvar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">correlation</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">correlation</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span></div>
 
@@ -543,9 +546,18 @@
     <span class="n">groups</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">draws</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">compounds</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">controls</span><span class="p">[</span><span class="n">plate</span><span class="p">])</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">group</span><span class="p">]):</span>
+            <span class="n">plate_counts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">group</span><span class="p">]:</span>
+                <span class="n">plate_counts</span><span class="p">[</span><span class="n">plate</span><span class="p">]</span> <span class="o">=</span> <span class="n">plate_counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">plate</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">controls</span><span class="p">[</span><span class="n">plate</span><span class="p">])</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="n">plate_counts</span><span class="p">):</span>
                 <span class="k">continue</span>
-            <span class="n">wells</span> <span class="o">=</span> <span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">controls</span><span class="p">[</span><span class="n">plate</span><span class="p">])</span> <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">group</span><span class="p">]]</span>
+            <span class="c1"># Sample with replacement so finite control pools are not depleted</span>
+            <span class="c1"># when a compound has multiple replicates on one plate.</span>
+            <span class="n">wells</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">well</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">plate</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">plate_counts</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="k">for</span> <span class="n">well</span> <span class="ow">in</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">controls</span><span class="p">[</span><span class="n">plate</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="n">count</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="p">]</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">wells</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="n">MIN_REPLICATES</span><span class="p">:</span>
                 <span class="n">groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">wells</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">groups</span>
@@ -715,11 +727,11 @@
                 <span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">differences</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">MIN_REPLICATES</span><span class="p">:</span>
         <span class="k">return</span> <span class="mf">0.0</span>
-    <span class="n">differences</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">differences</span><span class="p">)</span>
+    <span class="n">diff_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">differences</span><span class="p">)</span>
     <span class="n">n_outer_columns</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">column</span><span class="p">[</span><span class="n">outer</span><span class="p">]))</span>
     <span class="n">shared</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">differences</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
-        <span class="o">-</span> <span class="n">differences</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">differences</span><span class="p">)</span>
+        <span class="n">diff_array</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="o">-</span> <span class="n">diff_array</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">diff_array</span><span class="p">)</span>
         <span class="o">-</span> <span class="n">tilt_variance</span> <span class="o">/</span> <span class="n">n_outer_columns</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">shared</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)))</span>
@@ -756,7 +768,9 @@
     <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">controls</span><span class="p">]):</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="n">controls</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span> <span class="o">==</span> <span class="n">plate</span><span class="p">)</span>
         <span class="n">x</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">=</span> <span class="n">log_count</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">-</span> <span class="n">log_count</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
-    <span class="n">spread</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">controls</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)))</span>
+    <span class="n">n_plates_counted</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">controls</span><span class="p">]))</span>
+    <span class="n">dof</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">controls</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">-</span> <span class="n">n_plates_counted</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">spread</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">controls</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">dof</span><span class="p">))</span>
     <span class="n">x</span><span class="p">[:]</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">in_cells</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">:</span>
@@ -806,7 +820,7 @@
     <span class="c1"># the tilt map is taken out only when its test finds a tilt: fitted to noise,</span>
     <span class="c1"># the map is small but not 0</span>
     <span class="n">tilt_fitted</span> <span class="o">=</span> <span class="n">tilt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">tilt</span><span class="o">.</span><span class="n">shift</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">found</span><span class="p">(</span><span class="n">tilt</span><span class="o">.</span><span class="n">evidence</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">tilt_fitted</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">tilt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">tilt</span><span class="o">.</span><span class="n">shift</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">found</span><span class="p">(</span><span class="n">tilt</span><span class="o">.</span><span class="n">evidence</span><span class="p">):</span>
         <span class="n">tilt_shift</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">in_use</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">tilt</span><span class="o">.</span><span class="n">shift</span><span class="p">[:,</span> <span class="n">usable</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span>
     <span class="n">residual</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">in_use</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">values</span> <span class="o">-</span> <span class="n">center</span> <span class="o">+</span> <span class="n">tilt_shift</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
@@ -836,9 +850,10 @@
         <span class="p">)</span>
         <span class="n">quiet</span> <span class="o">=</span> <span class="n">residual</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">centered_count</span><span class="p">,</span> <span class="n">slopes</span><span class="p">)</span> <span class="o">*</span> <span class="n">well_noise</span>
     <span class="n">tilt_units</span> <span class="o">=</span> <span class="n">tilt_shift</span> <span class="o">/</span> <span class="n">well_noise</span>
-    <span class="n">n_features</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span>
-        <span class="n">participation_ratio</span><span class="p">(</span><span class="n">_centered_within</span><span class="p">(</span><span class="n">noise_units</span><span class="p">,</span> <span class="n">control_groups</span><span class="p">))</span>
-    <span class="p">)</span>
+    <span class="n">quiet_units</span> <span class="o">=</span> <span class="n">quiet</span> <span class="o">/</span> <span class="n">well_noise</span>
+    <span class="n">centered_quiet</span> <span class="o">=</span> <span class="n">_centered_within</span><span class="p">(</span><span class="n">quiet_units</span><span class="p">,</span> <span class="n">control_groups</span><span class="p">)</span>
+    <span class="n">live</span> <span class="o">=</span> <span class="n">centered_quiet</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="n">n_features</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">participation_ratio</span><span class="p">(</span><span class="n">centered_quiet</span><span class="p">[:,</span> <span class="n">live</span><span class="p">]))</span>
 
     <span class="n">compounds</span> <span class="o">=</span> <span class="n">_groups</span><span class="p">(</span><span class="n">identity</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">is_compound</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
     <span class="n">share</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">compound_noise</span><span class="p">,</span> <span class="n">growth</span> <span class="o">=</span> <span class="n">_effect_fit</span><span class="p">(</span>
@@ -847,10 +862,16 @@
 
     <span class="n">tilt_size</span> <span class="o">=</span> <span class="mf">0.0</span>
     <span class="k">if</span> <span class="n">tilt_fitted</span><span class="p">:</span>
-        <span class="n">variance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span>
-            <span class="p">[</span><span class="n">tilt_units</span><span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span> <span class="o">==</span> <span class="n">plate</span><span class="p">]</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="n">plates</span><span class="p">]</span>
-        <span class="p">)</span>
-        <span class="n">tilt_size</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">variance</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">TILT_AMPLITUDE_SECOND_MOMENT</span><span class="p">)))</span>
+        <span class="n">plate_variances</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">tilt_units</span><span class="p">[(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span> <span class="o">==</span> <span class="n">plate</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">context</span><span class="o">.</span><span class="n">is_compound</span><span class="p">]</span><span class="o">.</span><span class="n">var</span><span class="p">(</span>
+                <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">plate</span> <span class="ow">in</span> <span class="n">plates</span>
+            <span class="k">if</span> <span class="p">((</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span> <span class="o">==</span> <span class="n">plate</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">context</span><span class="o">.</span><span class="n">is_compound</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">1</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">plate_variances</span><span class="p">:</span>
+            <span class="n">variance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">plate_variances</span><span class="p">)</span>
+            <span class="n">tilt_size</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">variance</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">TILT_AMPLITUDE_SECOND_MOMENT</span><span class="p">)))</span>
     <span class="c1"># the variance of one column level of the tilt, with the layout amplitude</span>
     <span class="n">tilt_variance</span> <span class="o">=</span> <span class="n">tilt_size</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">TILT_AMPLITUDE_SECOND_MOMENT</span>
 
@@ -1005,7 +1026,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -1025,7 +1046,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

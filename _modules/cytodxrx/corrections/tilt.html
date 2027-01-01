@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
@@ -367,7 +368,25 @@
         <span class="n">min_cells</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">compound_pattern</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the options; see the class docstring."""</span>
+<span class="w">        </span><span class="sd">"""Store and validate the options; see the class docstring."""</span>
+        <span class="n">valid_options</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"map_method"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"median_backfit"</span><span class="p">,</span> <span class="s2">"winsorized_least_squares"</span><span class="p">),</span>
+            <span class="s2">"amplitude_method"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"weighted_median_slope"</span><span class="p">,</span> <span class="s2">"least_squares"</span><span class="p">),</span>
+            <span class="s2">"replicate_grouping"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"compound_position"</span><span class="p">,</span> <span class="s2">"layout_well"</span><span class="p">),</span>
+            <span class="s2">"control_effect"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"row_only"</span><span class="p">,</span> <span class="s2">"full_map"</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"map_method"</span><span class="p">:</span> <span class="n">map_method</span><span class="p">,</span>
+            <span class="s2">"amplitude_method"</span><span class="p">:</span> <span class="n">amplitude_method</span><span class="p">,</span>
+            <span class="s2">"replicate_grouping"</span><span class="p">:</span> <span class="n">replicate_grouping</span><span class="p">,</span>
+            <span class="s2">"control_effect"</span><span class="p">:</span> <span class="n">control_effect</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">given</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">valid_options</span><span class="p">[</span><span class="n">name</span><span class="p">]:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">valid_options</span><span class="p">[</span><span class="n">name</span><span class="p">])</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span>
+                <span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">map_method</span> <span class="o">=</span> <span class="n">map_method</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">amplitude_method</span> <span class="o">=</span> <span class="n">amplitude_method</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">replicate_grouping</span> <span class="o">=</span> <span class="n">replicate_grouping</span>
@@ -487,6 +506,45 @@
         <span class="k">return</span> <span class="n">held_out_map_test</span><span class="p">(</span><span class="n">profiles</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">n_rows</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">n_columns</span><span class="p">)</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_amplitude_map</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">wells</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">layout</span><span class="p">:</span> <span class="n">Hashable</span><span class="p">,</span>
+        <span class="n">tilt_map</span><span class="p">:</span> <span class="n">RowColumnMap</span><span class="p">,</span>
+        <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">RowColumnMap</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the leave-one-layout-out map for ``layout``, or ``tilt_map``.</span>
+
+<span class="sd">        Excludes held-out layout wells before averaging compound profiles so no</span>
+<span class="sd">        values from ``layout`` can leak into the training map.</span>
+<span class="sd">        """</span>
+        <span class="n">other_wells</span> <span class="o">=</span> <span class="n">wells</span><span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span><span class="p">[</span><span class="n">wells</span><span class="p">]</span> <span class="o">!=</span> <span class="n">layout</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">other_wells</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">tilt_map</span><span class="p">,</span> <span class="kc">True</span>
+        <span class="n">other_profiles</span> <span class="o">=</span> <span class="n">compound_profiles</span><span class="p">(</span>
+            <span class="n">values</span><span class="p">,</span>
+            <span class="n">context</span><span class="p">,</span>
+            <span class="n">other_wells</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">replicate_grouping</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">compound_pattern</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fit_map</span><span class="p">(</span><span class="n">other_profiles</span><span class="p">,</span> <span class="n">context</span><span class="p">),</span> <span class="kc">False</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_scale_to_final</span><span class="p">(</span>
+        <span class="n">amp_map</span><span class="p">:</span> <span class="n">RowColumnMap</span><span class="p">,</span>
+        <span class="n">tilt_map</span><span class="p">:</span> <span class="n">RowColumnMap</span><span class="p">,</span>
+        <span class="n">layout_profiles</span><span class="p">:</span> <span class="n">CompoundProfiles</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return ``&lt;amp_map, tilt_map&gt; / &lt;tilt_map, tilt_map&gt;``, or None if 0."""</span>
+        <span class="n">map_values</span> <span class="o">=</span> <span class="n">amp_map</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">layout_profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+        <span class="n">final_values</span> <span class="o">=</span> <span class="n">tilt_map</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">layout_profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+        <span class="n">final_energy</span> <span class="o">=</span> <span class="nb">float</span><span class="p">((</span><span class="n">final_values</span> <span class="o">*</span> <span class="n">final_values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">final_energy</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">map_values</span> <span class="o">*</span> <span class="n">final_values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">/</span> <span class="n">final_energy</span>
+
 <div class="viewcode-block" id="TiltCorrection.fit">
 <a class="viewcode-back" href="../../../python-api.html#cytodxrx.corrections.tilt.TiltCorrection.fit">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FittedCorrection</span><span class="p">:</span>
@@ -520,8 +578,9 @@
         <span class="p">)</span>
         <span class="n">tilt_map</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fit_map</span><span class="p">(</span><span class="n">profiles</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
 
-        <span class="c1"># one amplitude per layout, with a bootstrap standard error; the layouts</span>
-        <span class="c1"># are visited in a fixed order because they share one random generator</span>
+        <span class="c1"># one amplitude per layout, with a bootstrap standard error; when at</span>
+        <span class="c1"># least two layouts are present, each layout's amplitude is fitted</span>
+        <span class="c1"># against the leave-one-layout-out map to avoid in-sample optimism bias</span>
         <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">RANDOM_SEED</span><span class="p">)</span>
         <span class="n">raw_amplitudes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Hashable</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">layout_order</span> <span class="o">=</span> <span class="p">(</span>
@@ -529,6 +588,7 @@
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">replicate_grouping</span> <span class="o">==</span> <span class="s2">"layout_well"</span>
             <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span><span class="p">))</span>
         <span class="p">)</span>
+        <span class="n">single_layout_in_sample</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">for</span> <span class="n">layout</span> <span class="ow">in</span> <span class="n">layout_order</span><span class="p">:</span>
             <span class="n">layout_wells</span> <span class="o">=</span> <span class="n">wells</span><span class="p">[</span><span class="n">context</span><span class="o">.</span><span class="n">plate_layout</span><span class="p">[</span><span class="n">wells</span><span class="p">]</span> <span class="o">==</span> <span class="n">layout</span><span class="p">]</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">layout_wells</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -549,9 +609,18 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">replicate_grouping</span><span class="p">,</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">compound_pattern</span><span class="p">,</span>
                 <span class="p">)</span>
-            <span class="n">map_values</span> <span class="o">=</span> <span class="n">tilt_map</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">layout_profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+            <span class="n">amp_map</span><span class="p">,</span> <span class="n">in_sample</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_amplitude_map</span><span class="p">(</span>
+                <span class="n">values</span><span class="p">,</span> <span class="n">wells</span><span class="p">,</span> <span class="n">layout</span><span class="p">,</span> <span class="n">tilt_map</span><span class="p">,</span> <span class="n">context</span>
+            <span class="p">)</span>
+            <span class="n">single_layout_in_sample</span> <span class="o">|=</span> <span class="n">in_sample</span>
+            <span class="n">map_values</span> <span class="o">=</span> <span class="n">amp_map</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">layout_profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">map_values</span> <span class="o">*</span> <span class="n">map_values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="k">continue</span>  <span class="c1"># the map is 0 at every position of this layout</span>
+            <span class="c1"># Convert the LOO-map amplitude and SE into the shared tilt_map's</span>
+            <span class="c1"># scale; skip layouts where the shared map has zero energy.</span>
+            <span class="n">scale_to_final</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scale_to_final</span><span class="p">(</span><span class="n">amp_map</span><span class="p">,</span> <span class="n">tilt_map</span><span class="p">,</span> <span class="n">layout_profiles</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">scale_to_final</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
             <span class="n">n_profiles</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
             <span class="c1"># a resample that lands only where the map is 0 carries no amplitude</span>
             <span class="c1"># and is left out of the standard error</span>
@@ -560,12 +629,15 @@
             <span class="p">)</span>
             <span class="n">bootstrap_amplitudes</span> <span class="o">=</span> <span class="p">[</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">amplitude</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">draw</span><span class="p">],</span> <span class="n">map_values</span><span class="p">[</span><span class="n">draw</span><span class="p">])</span>
+                <span class="o">*</span> <span class="n">scale_to_final</span>
                 <span class="k">for</span> <span class="n">draw</span> <span class="ow">in</span> <span class="n">draws</span>
                 <span class="k">if</span> <span class="p">(</span><span class="n">map_values</span><span class="p">[</span><span class="n">draw</span><span class="p">]</span> <span class="o">*</span> <span class="n">map_values</span><span class="p">[</span><span class="n">draw</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span>
             <span class="p">]</span>
             <span class="n">raw_amplitudes</span><span class="p">[</span><span class="n">layout</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">amplitude</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">map_values</span><span class="p">),</span>
-                <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">bootstrap_amplitudes</span><span class="p">))</span> <span class="k">if</span> <span class="n">bootstrap_amplitudes</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">amplitude</span><span class="p">(</span><span class="n">layout_profiles</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">map_values</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale_to_final</span><span class="p">,</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">bootstrap_amplitudes</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">bootstrap_amplitudes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span>
+                <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
                 <span class="n">n_profiles</span><span class="p">,</span>
             <span class="p">)</span>
 
@@ -591,11 +663,10 @@
             <span class="n">map_at_wells</span> <span class="o">=</span> <span class="n">tilt_map</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">control_effect</span> <span class="o">==</span> <span class="s2">"row_only"</span><span class="p">:</span>
                 <span class="c1"># wells outside the compound columns (the control columns) get the</span>
-                <span class="c1"># row part only: no compound sits there, so their column level</span>
-                <span class="c1"># was not estimated</span>
+                <span class="c1"># centered row part only: row_level is separately centered around 0</span>
+                <span class="c1"># so no column offset leaks into control columns</span>
                 <span class="n">outside</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">compound_columns</span><span class="p">)</span>
-                <span class="n">row_part</span> <span class="o">=</span> <span class="n">tilt_map</span><span class="o">.</span><span class="n">row_level</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">-</span> <span class="n">tilt_map</span><span class="o">.</span><span class="n">center</span>
-                <span class="n">map_at_wells</span><span class="p">[</span><span class="n">outside</span><span class="p">]</span> <span class="o">=</span> <span class="n">row_part</span><span class="p">[</span><span class="n">outside</span><span class="p">]</span>
+                <span class="n">map_at_wells</span><span class="p">[</span><span class="n">outside</span><span class="p">]</span> <span class="o">=</span> <span class="n">tilt_map</span><span class="o">.</span><span class="n">row_level</span><span class="p">[</span><span class="n">rows</span><span class="p">][</span><span class="n">outside</span><span class="p">]</span>
             <span class="n">effect</span><span class="p">[</span><span class="n">in_layout</span><span class="p">]</span> <span class="o">=</span> <span class="n">amplitude</span> <span class="o">*</span> <span class="n">map_at_wells</span>
 
         <span class="n">amplitudes</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
@@ -628,14 +699,20 @@
                 <span class="p">),</span>
             <span class="p">}</span>
         <span class="p">)</span>
+        <span class="n">notes</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="sa">f</span><span class="s2">"tilt fitted on </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">wells</span><span class="p">)</span><span class="si">}</span><span class="s2"> compound wells "</span>
+            <span class="sa">f</span><span class="s2">"in </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">raw_amplitudes</span><span class="p">)</span><span class="si">}</span><span class="s2"> plate layouts"</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">single_layout_in_sample</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"single plate layout: amplitude was fitted in-sample without a "</span>
+                <span class="s2">"held-out layout"</span>
+            <span class="p">)</span>
         <span class="k">return</span> <span class="n">FittedCorrection</span><span class="p">(</span>
             <span class="o">-</span><span class="n">effect</span><span class="p">,</span>
             <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
             <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"amplitudes"</span><span class="p">:</span> <span class="n">amplitudes</span><span class="p">,</span> <span class="s2">"map"</span><span class="p">:</span> <span class="n">map_table</span><span class="p">},</span>
-            <span class="n">notes</span><span class="o">=</span><span class="p">[</span>
-                <span class="sa">f</span><span class="s2">"tilt fitted on </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">wells</span><span class="p">)</span><span class="si">}</span><span class="s2"> compound wells "</span>
-                <span class="sa">f</span><span class="s2">"in </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">raw_amplitudes</span><span class="p">)</span><span class="si">}</span><span class="s2"> plate layouts"</span>
-            <span class="p">],</span>
+            <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">,</span>
         <span class="p">)</span></div>
 </div>
 
@@ -651,7 +728,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -671,7 +748,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

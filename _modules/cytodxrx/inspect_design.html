@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -424,22 +425,26 @@
 <span class="sd">    """</span>
     <span class="n">layouts</span> <span class="o">=</span> <span class="n">find_plate_layouts</span><span class="p">(</span><span class="n">design</span><span class="p">)</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="n">PLATE</span><span class="p">)[</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">]</span>
     <span class="n">in_use</span> <span class="o">=</span> <span class="n">design</span><span class="p">[</span><span class="n">design</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"empty"</span><span class="p">]</span>
-    <span class="n">compound_columns</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
-        <span class="n">in_use</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">in_use</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"compound"</span><span class="p">,</span> <span class="s2">"Metadata_Column"</span><span class="p">]</span>
-    <span class="p">)</span>
     <span class="n">controls</span> <span class="o">=</span> <span class="n">in_use</span><span class="p">[</span><span class="n">in_use</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"control"</span><span class="p">]</span>
-    <span class="n">interior</span> <span class="o">=</span> <span class="n">controls</span><span class="p">[</span><span class="n">controls</span><span class="p">[</span><span class="s2">"Metadata_Column"</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">compound_columns</span><span class="p">)]</span>
     <span class="n">first_plates</span> <span class="o">=</span> <span class="n">layouts</span><span class="o">.</span><span class="n">reset_index</span><span class="p">()</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">)</span>
-    <span class="n">per_layout</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="p">{</span>
-            <span class="s2">"plate_layout"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">]),</span>
-            <span class="s2">"interior_controls"</span><span class="p">:</span> <span class="nb">int</span><span class="p">((</span><span class="n">interior</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span> <span class="o">==</span> <span class="n">row</span><span class="p">[</span><span class="n">PLATE</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
-        <span class="p">}</span>
-        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">first_plates</span><span class="o">.</span><span class="n">iterrows</span><span class="p">()</span>
-    <span class="p">]</span>
-    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">per_layout</span><span class="p">:</span>
-        <span class="n">entry</span><span class="p">[</span><span class="s2">"below_minimum"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">entry</span><span class="p">[</span><span class="s2">"interior_controls"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">MIN_INTERIOR_CONTROLS_PER_LAYOUT</span>
+    <span class="n">per_layout</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">first_plates</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+        <span class="n">plate_wells</span> <span class="o">=</span> <span class="n">in_use</span><span class="p">[</span><span class="n">in_use</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span> <span class="o">==</span> <span class="n">row</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]]</span>
+        <span class="n">compound_columns</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
+            <span class="n">plate_wells</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span>
+                <span class="n">plate_wells</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"compound"</span><span class="p">,</span> <span class="s2">"Metadata_Column"</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">plate_controls</span> <span class="o">=</span> <span class="n">plate_wells</span><span class="p">[</span><span class="n">plate_wells</span><span class="p">[</span><span class="s2">"Metadata_Role"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"control"</span><span class="p">]</span>
+        <span class="n">interior_count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
+            <span class="n">plate_controls</span><span class="p">[</span><span class="s2">"Metadata_Column"</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">compound_columns</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="n">per_layout</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"plate_layout"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">]),</span>
+                <span class="s2">"interior_controls"</span><span class="p">:</span> <span class="n">interior_count</span><span class="p">,</span>
+                <span class="s2">"below_minimum"</span><span class="p">:</span> <span class="n">interior_count</span> <span class="o">&lt;</span> <span class="n">MIN_INTERIOR_CONTROLS_PER_LAYOUT</span><span class="p">,</span>
+            <span class="p">}</span>
         <span class="p">)</span>
     <span class="n">per_plate</span> <span class="o">=</span> <span class="n">controls</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">PLATE</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">layouts</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span>
@@ -510,7 +515,7 @@
     <span class="n">order_level</span> <span class="o">=</span> <span class="n">SIGNIFICANCE_LEVEL</span> <span class="o">/</span> <span class="n">n_order_tests</span>
     <span class="n">identifier_order</span><span class="p">[</span><span class="s2">"follows_identifier_order"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">identifier_order</span><span class="p">[[</span><span class="s2">"p_row_by_row"</span><span class="p">,</span> <span class="s2">"p_column_by_column"</span><span class="p">]]</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-        <span class="o">&lt;</span> <span class="n">order_level</span>
+        <span class="o">&lt;=</span> <span class="n">order_level</span>
     <span class="p">)</span>
     <span class="n">limitations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"control_well_differences"</span><span class="p">:</span> <span class="n">_records</span><span class="p">(</span><span class="n">control_differences</span><span class="p">),</span>
@@ -527,7 +532,7 @@
             <span class="n">platemaps</span><span class="p">,</span> <span class="n">columns</span><span class="o">.</span><span class="n">compound</span><span class="p">,</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">label_column</span>
         <span class="p">)</span>
         <span class="n">label_test</span> <span class="o">=</span> <span class="n">check_labels_against_position</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
-        <span class="n">label_test</span><span class="p">[</span><span class="s2">"follows_position"</span><span class="p">]</span> <span class="o">=</span> <span class="n">label_test</span><span class="p">[</span><span class="s2">"p_value"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">SIGNIFICANCE_LEVEL</span> <span class="o">/</span> <span class="mi">2</span>
+        <span class="n">label_test</span><span class="p">[</span><span class="s2">"follows_position"</span><span class="p">]</span> <span class="o">=</span> <span class="n">label_test</span><span class="p">[</span><span class="s2">"p_value"</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">SIGNIFICANCE_LEVEL</span> <span class="o">/</span> <span class="mi">2</span>
         <span class="n">limitations</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"label_column"</span><span class="p">:</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">label_column</span><span class="p">,</span>
             <span class="s2">"level_per_test"</span><span class="p">:</span> <span class="n">SIGNIFICANCE_LEVEL</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
@@ -669,7 +674,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -689,7 +694,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

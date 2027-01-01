@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -326,7 +327,7 @@
 <span class="sd">Cell count is not graded here, because it does not depend on the design alone.</span>
 <span class="sd">"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Hashable</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Hashable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span>
 
@@ -456,7 +457,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_grade</span><span class="p">(</span>
-    <span class="n">wells</span><span class="p">:</span> <span class="n">_Wells</span><span class="p">,</span> <span class="n">group_of_each_well</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Hashable</span><span class="p">],</span> <span class="n">compared</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span>
+    <span class="n">wells</span><span class="p">:</span> <span class="n">_Wells</span><span class="p">,</span> <span class="n">group_of_each_well</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Hashable</span><span class="p">],</span> <span class="n">compared</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Identifiability</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Grade a comparison of groups of positions over the compared wells.</span>
 
@@ -584,13 +585,13 @@
     <span class="n">positions</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">wells</span><span class="o">.</span><span class="n">row</span><span class="p">,</span> <span class="n">wells</span><span class="o">.</span><span class="n">column</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">grade</span><span class="p">(</span>
-        <span class="n">group_of_each_well</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Hashable</span><span class="p">],</span> <span class="n">compared</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="n">every_well</span>
+        <span class="n">group_of_each_well</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Hashable</span><span class="p">],</span> <span class="n">compared</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="n">every_well</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Identifiability</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Grade a grouping of the wells, over every well unless told otherwise."""</span>
         <span class="k">return</span> <span class="n">_grade</span><span class="p">(</span><span class="n">wells</span><span class="p">,</span> <span class="n">group_of_each_well</span><span class="p">,</span> <span class="n">compared</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">grade_each_platemap</span><span class="p">(</span>
-        <span class="n">group_of_each_well</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Hashable</span><span class="p">],</span> <span class="n">compared</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="n">every_well</span>
+        <span class="n">group_of_each_well</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Hashable</span><span class="p">],</span> <span class="n">compared</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="n">every_well</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Identifiability</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Grade a grouping on each platemap that takes part; keep the weakest."""</span>
         <span class="n">grades</span> <span class="o">=</span> <span class="p">[</span>
@@ -903,7 +904,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -923,7 +924,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

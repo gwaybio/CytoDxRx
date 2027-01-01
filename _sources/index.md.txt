@@ -32,6 +32,7 @@ single-cells
 :hidden:
 :caption: Reference
 
+cli
 python-api
 invariants
 glossary

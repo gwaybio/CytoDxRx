@@ -220,6 +220,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="glossary.html">Glossary</a></li>
@@ -264,132 +265,168 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="cytodxrx">
 <h1>CytoDxRx<a class="headerlink" href="#cytodxrx" title="Link to this heading">¶</a></h1>
-<p>Diagnose and correct technical artifacts in image-based profiles.</p>
+<p>Diagnose and correct technical artifacts in plate-based image-based profiles.</p>
 <p><img alt="CytoDxRx inspects the plate design, discovers artifacts, has a person review each correction, and applies the approved ones" src="_images/overview.gif" /></p>
 <p>A well’s profile reflects where it sat on the plate and how many cells grew in it, not only what was in it.
-CytoDxRx finds these position and cell-count effects and corrects only those the plate design can separate from biology.
-It reports the rest.</p>
-<p>Corrections are fitted on well-level profiles and applied to <strong>well-level or single-cell profiles</strong>.
-Each correction is one shift per well and feature, so every cell of a well gets the same shift, and the median of the corrected cells equals the corrected well profile.</p>
+CytoDxRx tests for these technical artifacts and corrects <strong>only</strong> those your plate design can separate from biology.
+Anything confounded with biology is reported, never silently adjusted.</p>
+<section id="where-it-fits">
+<h2>Where it fits<a class="headerlink" href="#where-it-fits" title="Link to this heading">¶</a></h2>
+<p>CytoDxRx runs <strong>after</strong> image analysis, cell quality control, and well aggregation, and <strong>before</strong> normalization and feature selection (for example with <a class="reference external" href="https://github.com/cytomining/pycytominer">pycytominer</a>):</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>images -&gt; features &amp; QC -&gt; well profiles -&gt; [ CytoDxRx ] -&gt; normalize &amp; feature select
+                                                 |
+                                                 +-&gt; also applies to single-cell profiles
+</pre></div>
+</div>
+<p>Corrections are fitted on <strong>un-normalized well-level profiles</strong> as one additive shift per well and feature in original units.
+Because every cell in a well receives the same shift, the same approved plan applies to <strong>well-level or single-cell profiles</strong>, and the median of the corrected cells equals the corrected well profile.</p>
+</section>
+<section id="what-it-checks">
+<h2>What it checks<a class="headerlink" href="#what-it-checks" title="Link to this heading">¶</a></h2>
+<p>CytoDxRx tests and fits four artifacts in a fixed dependency order:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Artifact</p></th>
+<th class="head"><p>What it captures</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code></p></td>
+<td><p>Differences between control-only columns on a plate</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code></p></td>
+<td><p>Offset between control columns and interior controls</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cell_count</span></code></p></td>
+<td><p>Feature drift with well cell count (opt-in mode required)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tilt</span></code></p></td>
+<td><p>Smooth row-plus-column gradient shared across plate layouts</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each artifact is graded from the platemaps alone as <code class="docutils literal notranslate"><span class="pre">by_design</span></code>, <code class="docutils literal notranslate"><span class="pre">under_assumption</span></code>, or <code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code>.
+Only identifiable artifacts that pass their permutation test are proposed for approval.</p>
+</section>
+<section id="how-it-works">
+<h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h2>
+<p>Four steps, with a person in the loop:</p>
+<ol class="arabic simple">
+<li><p><strong>Inspect</strong> — Read only the platemaps to see which artifacts your plate design can separate from biology.</p></li>
+<li><p><strong>Discover</strong> — Test the well-level profiles, fit corrections, and write a run folder (<code class="docutils literal notranslate"><span class="pre">&lt;output-dir&gt;/&lt;run_id&gt;/</span></code>) with <code class="docutils literal notranslate"><span class="pre">report.html</span></code>, <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code>, and parquet correction tables.</p></li>
+<li><p><strong>Review</strong> — Read <code class="docutils literal notranslate"><span class="pre">report.html</span></code> and change <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">proposed</span></code> to <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">approved</span></code> (or <code class="docutils literal notranslate"><span class="pre">rejected</span></code>) in <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code> (and set <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions:</span> <span class="pre">true</span></code> for any <code class="docutils literal notranslate"><span class="pre">under_assumption</span></code> entry you approve). Nothing is applied until you approve it.</p></li>
+<li><p><strong>Apply</strong> — Add the approved shifts to well-level profiles, single-cell profiles, or both, writing a <code class="docutils literal notranslate"><span class="pre">.provenance.json</span></code> record alongside the output.</p></li>
+</ol>
+</section>
 <section id="install">
 <h2>Install<a class="headerlink" href="#install" title="Link to this heading">¶</a></h2>
+<p>Requires Python 3.11–3.14 and <a class="reference external" href="https://docs.astral.sh/uv/">uv</a>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/WayScience/CytoDxRx
 <span class="nb">cd</span><span class="w"> </span>CytoDxRx
 uv<span class="w"> </span>sync
 </pre></div>
 </div>
 </section>
-<section id="use">
-<h2>Use<a class="headerlink" href="#use" title="Link to this heading">¶</a></h2>
-<p>Four steps, with a person in the loop:</p>
-<ol class="arabic simple">
-<li><p><strong>inspect</strong>: what can the plate design separate from biology?</p></li>
-<li><p><strong>discover</strong>: test for each artifact on the well-level profiles, fit corrections, write a plan and a report.</p></li>
-<li><p><strong>review</strong>: a person approves or rejects each correction in the plan.</p></li>
-<li><p><strong>apply</strong>: add the approved corrections to well-level profiles, single-cell profiles, or both.</p></li>
-</ol>
-</section>
-<section id="toy-example">
-<h2>Toy example<a class="headerlink" href="#toy-example" title="Link to this heading">¶</a></h2>
-<p>CytoDxRx can simulate a small screen: eight 96-well plates in four plate layouts (two replicate plates each), with a row-plus-column tilt planted in every plate.
-Each layout places its own 64 compounds at random positions, with DMSO in columns 2 and 11 and the outer columns empty.
-The platemap of plate <code class="docutils literal notranslate"><span class="pre">P00</span></code> looks like this (<code class="docutils literal notranslate"><span class="pre">c</span></code> compound, <code class="docutils literal notranslate"><span class="pre">d</span></code> DMSO, <code class="docutils literal notranslate"><span class="pre">.</span></code> empty):</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>    1  2  3  4  5  6  7  8  9 10 11 12
-A   .  d  c  c  c  c  c  c  c  c  d  .
-B   .  d  c  c  c  c  c  c  c  c  d  .
-C   .  d  c  c  c  c  c  c  c  c  d  .
-D   .  d  c  c  c  c  c  c  c  c  d  .
-E   .  d  c  c  c  c  c  c  c  c  d  .
-F   .  d  c  c  c  c  c  c  c  c  d  .
-G   .  d  c  c  c  c  c  c  c  c  d  .
-H   .  d  c  c  c  c  c  c  c  c  d  .
+<section id="quickstart-simulated-screen">
+<h2>Quickstart (simulated screen)<a class="headerlink" href="#quickstart-simulated-screen" title="Link to this heading">¶</a></h2>
+<p>Simulate an eight-plate 96-well screen (four plate layouts, two replicate plates each, DMSO controls in columns 2 and 11, compounds in columns 3–10, and a planted row-plus-column tilt):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
+<span class="s1">from cytodxrx.simulation import PlantedArtifacts, write_simulated_experiment</span>
+<span class="s1">print(write_simulated_experiment("demo", PlantedArtifacts(tilt=0.5)))</span>
+<span class="s1">'</span>
 </pre></div>
 </div>
-<p>As files, the simulated screen is a barcode table that gives each plate its platemap, one CSV per platemap, and the well-level profiles:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>demo/barcode_platemap.csv      plate,map
-                               P00,layout_0
-                               P01,layout_0
-                               ...
+<p>That writes <code class="docutils literal notranslate"><span class="pre">demo/experiment.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">demo/barcode_platemap.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">demo/platemaps/*.csv</span></code>, and <code class="docutils literal notranslate"><span class="pre">demo/profiles.parquet</span></code>.
+Now run the four steps from the command line:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># 1. Inspect the plate design (reads platemaps only; writes demo/inspection.json)</span>
+uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>inspect<span class="w"> </span>demo/experiment.yaml
 
-demo/platemaps/layout_0.csv    well,compound,solvent
-                               A03,C00-0016,DMSO      &lt;- a compound well
-                               ...
-                               H02,,DMSO              &lt;- a DMSO (control) well
+<span class="c1"># 2. Discover artifacts (writes a new run folder demo/out/&lt;run_id&gt;/)</span>
+uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>discover<span class="w"> </span>demo/experiment.yaml<span class="w"> </span>--output-dir<span class="w"> </span>demo/out
 
-demo/profiles.parquet          Metadata_Plate  Metadata_Well  Metadata_Cell_Count  f00    f01   ...
-                               P00             A02            574                  -1.20  7.11  ...
+<span class="c1"># 3. Review: open demo/out/&lt;run_id&gt;/report.html, then edit correction_plan.yaml</span>
+<span class="c1">#    and change "status: proposed" to "status: approved" (or "rejected").</span>
+<span class="c1">#    For each under_assumption entry you approve, also set</span>
+<span class="c1">#    "acknowledged_assumptions: true" after reviewing its assumptions.</span>
+<span class="nv">plan</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>demo/out/*/correction_plan.yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="k">)</span>
+
+<span class="c1"># 4. Apply approved corrections to well-level profiles (writes demo/corrected.parquet</span>
+<span class="c1">#    and demo/corrected.parquet.provenance.json)</span>
+uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>demo/profiles.parquet<span class="w"> </span>--output<span class="w"> </span>demo/corrected.parquet
+
+<span class="c1"># Single-cell profiles use the exact same command (streamed in batches for large parquet files)</span>
+uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
 </pre></div>
 </div>
-<p>The four steps, in the order they run:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># 1. Write the simulated screen to the folder "demo", with a tilt of moderate size.</span>
+<section id="from-python">
+<h3>From Python<a class="headerlink" href="#from-python" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.discover</span><span class="w"> </span><span class="kn">import</span> <span class="n">discover_corrections</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_experiment_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.inspect_design</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_inspection</span><span class="p">,</span> <span class="n">inspect_experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.apply</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_correction_plan</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.simulation</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlantedArtifacts</span><span class="p">,</span> <span class="n">write_simulated_experiment</span>
 
+<span class="c1"># Generate a toy screen and load its experiment.yaml</span>
 <span class="n">experiment_path</span> <span class="o">=</span> <span class="n">write_simulated_experiment</span><span class="p">(</span><span class="s2">"demo"</span><span class="p">,</span> <span class="n">PlantedArtifacts</span><span class="p">(</span><span class="n">tilt</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
-
-<span class="c1"># Read the experiment file (demo/experiment.yaml), which says where the barcode</span>
-<span class="c1"># table, the platemaps and the profiles are, and which platemap columns hold the</span>
-<span class="c1"># well, the compound and the solvent.</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_experiment_file</span>
-
 <span class="n">experiment</span> <span class="o">=</span> <span class="n">read_experiment_file</span><span class="p">(</span><span class="n">experiment_path</span><span class="p">)</span>
 
-<span class="c1"># 2. Inspect: from the platemaps alone, grade every position effect as correctable</span>
-<span class="c1"># by design, under an assumption, or not at all (where biology is confounded with</span>
-<span class="c1"># position), and report anything that weakens those grades.</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.inspect_design</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_inspection</span><span class="p">,</span> <span class="n">inspect_experiment</span>
-
+<span class="c1"># 1. Inspect the plate design</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">describe_inspection</span><span class="p">(</span><span class="n">inspect_experiment</span><span class="p">(</span><span class="n">experiment</span><span class="p">)))</span>
 
-<span class="c1"># 3. Discover: test the profiles for each artifact, fit a correction for each one,</span>
-<span class="c1"># and write the plan, the correction tables and the report into a new folder of</span>
-<span class="c1"># this run, demo/out/&lt;run_id&gt;/; running discover again makes another. A correction is proposed only when its test finds the</span>
-<span class="c1"># artifact and the design can separate it from biology. Here the tilt is proposed,</span>
-<span class="c1"># and so is a control-column offset, which the tilt's column part creates.</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.discover</span><span class="w"> </span><span class="kn">import</span> <span class="n">discover_corrections</span>
-
+<span class="c1"># 2. Discover artifacts (writes report.html, correction_plan.yaml, and tables)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">discover_corrections</span><span class="p">(</span><span class="n">experiment</span><span class="p">,</span> <span class="s2">"demo/out"</span><span class="p">)</span>
 
-<span class="c1"># Review: a person reads the run's report.html and, in its correction_plan.yaml</span>
-<span class="c1"># (result.plan_path), changes "status: proposed" to "status: approved"</span>
-<span class="c1"># (or "rejected") for each correction. Nothing is applied without this step.</span>
+<span class="c1"># 3. Review result.run_dir / "report.html" and edit result.plan_path</span>
+<span class="c1">#    to set status: approved (or rejected). For each under_assumption entry</span>
+<span class="c1">#    you approve, also set acknowledged_assumptions: true after reviewing its</span>
+<span class="c1">#    assumptions. Calling apply before approving returns unmodified profiles.</span>
 
-<span class="c1"># 4. Apply: add the approved corrections to the profiles. The corrected profiles</span>
-<span class="c1"># keep their columns and original units, and the provenance lists what was applied.</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.apply</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_correction_plan</span>
-
-<span class="c1"># 4a. Well-level profiles, the ones discover was fitted on.</span>
+<span class="c1"># 4. Apply approved corrections to well-level or single-cell profiles</span>
 <span class="n">corrected_wells</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">plan_path</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="p">)</span>
 
-<span class="c1"># 4b. Single-cell profiles: the same plan, keyed on Metadata_Plate and</span>
-<span class="c1"># Metadata_Well. The simulation has no single cells, so here every well stands in</span>
-<span class="c1"># for three cells; each cell gets its well's shift.</span>
 <span class="n">cells</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
 <span class="n">corrected_cells</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">plan_path</span><span class="p">,</span> <span class="n">cells</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>The imports are placed at the step that uses them, to show what each step needs; in a script, put them at the top.</p>
-<p>From the command line:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>inspect<span class="w"> </span>demo/experiment.yaml
-<span class="c1"># discover writes into a new folder of its run, demo/out/&lt;run_id&gt;/, and prints</span>
-<span class="c1"># the plan's path; run folders sort by time, so the last plan is the newest run</span>
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>discover<span class="w"> </span>demo/experiment.yaml<span class="w"> </span>--output-dir<span class="w"> </span>demo/out
-<span class="nv">plan</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>demo/out/*/correction_plan.yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="k">)</span>
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>demo/profiles.parquet<span class="w"> </span>--output<span class="w"> </span>demo/corrected.parquet
-
-<span class="c1"># single cells: the same command; a parquet file is read and written in batches,</span>
-<span class="c1"># so a file larger than memory works</span>
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
+</section>
+</section>
+<section id="run-on-your-own-screen">
+<h2>Run on your own screen<a class="headerlink" href="#run-on-your-own-screen" title="Link to this heading">¶</a></h2>
+<p>Point a short <code class="docutils literal notranslate"><span class="pre">experiment.yaml</span></code> at your barcode table, platemap CSVs, and un-normalized well-level profiles (<code class="docutils literal notranslate"><span class="pre">.parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">.csv</span></code>, or <code class="docutils literal notranslate"><span class="pre">.csv.gz</span></code> with <code class="docutils literal notranslate"><span class="pre">Metadata_Plate</span></code> and <code class="docutils literal notranslate"><span class="pre">Metadata_Well</span></code>):</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">cytodxrx_experiment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">plate_format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">384</span><span class="w">                  </span><span class="c1"># 96, 384, 1536, or [rows, columns]</span>
+<span class="nt">barcode_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">barcode_platemap.csv</span>
+<span class="nt">platemap_dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">platemaps</span>
+<span class="nt">barcode_columns</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">plate</span><span class="p">:</span><span class="w"> </span><span class="nv">Plate_Barcode</span><span class="p p-Indicator">,</span><span class="nt"> platemap</span><span class="p">:</span><span class="w"> </span><span class="nv">File_Name</span><span class="p p-Indicator">}</span>
+<span class="nt">platemap_columns</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">well</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Well_Position</span>
+<span class="w">  </span><span class="nt">compound</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Compound_Id</span>
+<span class="w">  </span><span class="nt">solvent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Solvent</span><span class="w">                 </span><span class="c1"># optional</span>
+<span class="w">  </span><span class="nt">control_values</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">DMSO</span><span class="p p-Indicator">]</span><span class="w">           </span><span class="c1"># optional; exact case-sensitive match</span>
+<span class="nt">profiles</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">profiles/*.parquet</span><span class="w">       </span><span class="c1"># single file, list, or glob</span>
+<span class="nt">cell_count_column</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Metadata_Cell_Count</span><span class="w">  </span><span class="c1"># optional</span>
+<span class="nt">cell_count_adjustment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">none</span><span class="w">        </span><span class="c1"># none (default), technical, or observed</span>
 </pre></div>
 </div>
-<p>The <a class="reference internal" href="examples/simulated_experiment.html"><span class="std std-doc">example notebook</span></a> walks through each step.
-Your own data needs a short <a class="reference internal" href="inputs.html"><span class="std std-doc">experiment file</span></a> that points to the profiles and platemaps.
-<a class="reference internal" href="statistics.html"><span class="std std-doc">The statistics page</span></a> states every adjustment as a formula, with worked examples that the tests run.</p>
-<p>CytoDxRx starts after image analysis, cell quality control and aggregation, and returns profiles in their original units.
-Normalize and select features afterwards, for example with <a class="reference external" href="https://github.com/cytomining/pycytominer">pycytominer</a>.</p>
+<p>Then run <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">inspect</span> <span class="pre">experiment.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">discover</span> <span class="pre">experiment.yaml</span></code>, review <code class="docutils literal notranslate"><span class="pre">report.html</span></code> and <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code>, and run <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">apply</span></code>.</p>
 </section>
 <section id="documentation">
 <h2>Documentation<a class="headerlink" href="#documentation" title="Link to this heading">¶</a></h2>
-<p><a class="reference external" href="https://wayscience.github.io/CytoDxRx/">wayscience.github.io/CytoDxRx</a></p>
+<p>Full documentation: <a class="reference external" href="https://wayscience.github.io/CytoDxRx/">wayscience.github.io/CytoDxRx</a></p>
+<ul class="simple">
+<li><p><a class="reference internal" href="examples/simulated_experiment.html"><span class="std std-doc">Example notebook</span></a> — end-to-end walkthrough with real outputs</p></li>
+<li><p><a class="reference internal" href="inputs.html"><span class="std std-doc">Inputs &amp; experiment file</span></a> — file formats, platemap roles, and <code class="docutils literal notranslate"><span class="pre">biology_columns</span></code></p></li>
+<li><p><a class="reference internal" href="cli.html"><span class="std std-doc">Command line reference</span></a> — subcommands, <code class="docutils literal notranslate"><span class="pre">--include</span></code>/<code class="docutils literal notranslate"><span class="pre">--exclude</span></code>, and provenance files</p></li>
+<li><p><a class="reference internal" href="corrections.html"><span class="std std-doc">Corrections</span></a> &amp; <a class="reference internal" href="statistics.html"><span class="std std-doc">Statistics</span></a> — methods, formulas, and worked examples</p></li>
+<li><p><a class="reference internal" href="plan-file.html"><span class="std std-doc">Correction plan</span></a> &amp; <a class="reference internal" href="report.html"><span class="std std-doc">Report</span></a> — reviewing, approving, and auditing runs</p></li>
+</ul>
+</section>
+<section id="development">
+<h2>Development<a class="headerlink" href="#development" title="Link to this heading">¶</a></h2>
+<p>CytoDxRx is developed by the Way Lab with Google Antigravity (Gemini Neon) and Claude as AI coding partners.
+All statistical tests and correction decisions in the package itself are rule-based and deterministic, with no language model in the runtime decision path.</p>
 </section>
 <section id="contributing-and-license">
 <h2>Contributing and license<a class="headerlink" href="#contributing-and-license" title="Link to this heading">¶</a></h2>
@@ -421,7 +458,7 @@ BSD 3-Clause; see <a class="reference external" href="https://github.com/WayScie
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -448,10 +485,17 @@ BSD 3-Clause; see <a class="reference external" href="https://github.com/WayScie
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">CytoDxRx</a><ul>
+<li><a class="reference internal" href="#where-it-fits">Where it fits</a></li>
+<li><a class="reference internal" href="#what-it-checks">What it checks</a></li>
+<li><a class="reference internal" href="#how-it-works">How it works</a></li>
 <li><a class="reference internal" href="#install">Install</a></li>
-<li><a class="reference internal" href="#use">Use</a></li>
-<li><a class="reference internal" href="#toy-example">Toy example</a></li>
+<li><a class="reference internal" href="#quickstart-simulated-screen">Quickstart (simulated screen)</a><ul>
+<li><a class="reference internal" href="#from-python">From Python</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#run-on-your-own-screen">Run on your own screen</a></li>
 <li><a class="reference internal" href="#documentation">Documentation</a></li>
+<li><a class="reference internal" href="#development">Development</a></li>
 <li><a class="reference internal" href="#contributing-and-license">Contributing and license</a><ul>
 </ul>
 </li>
@@ -466,7 +510,7 @@ BSD 3-Clause; see <a class="reference external" href="https://github.com/WayScie
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="_static/documentation_options.js?v=779b1543"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

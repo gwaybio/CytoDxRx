@@ -218,6 +218,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="glossary.html">Glossary</a></li>
@@ -263,6 +264,8 @@
   <h2>A</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="python-api.html#cytodxrx.plan.correction_plan.PlanEntry.acknowledged_assumptions">acknowledged_assumptions (cytodxrx.plan.correction_plan.PlanEntry attribute)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.calibration.SimulationParameters.active_fraction">active_fraction (cytodxrx.calibration.SimulationParameters attribute)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.correction_table.add_correction_table">add_correction_table() (in module cytodxrx.correction_table)</a>
@@ -279,10 +282,10 @@
         </ul></li>
         <li><a href="python-api.html#cytodxrx.plan.apply.apply_correction_plan">apply_correction_plan() (in module cytodxrx.plan.apply)</a>
 </li>
-        <li><a href="python-api.html#cytodxrx.plan.apply.apply_correction_plan_to_parquet">apply_correction_plan_to_parquet() (in module cytodxrx.plan.apply)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="python-api.html#cytodxrx.plan.apply.apply_correction_plan_to_parquet">apply_correction_plan_to_parquet() (in module cytodxrx.plan.apply)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.plan.correction_plan.CorrectionPlan.approved">approved() (cytodxrx.plan.correction_plan.CorrectionPlan method)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.benchmark.area_under_curve">area_under_curve() (in module cytodxrx.benchmark)</a>
@@ -917,6 +920,8 @@
 </li>
         <li><a href="python-api.html#cytodxrx.simulation.imaging_order">imaging_order() (in module cytodxrx.simulation)</a>
 </li>
+        <li><a href="python-api.html#cytodxrx.plan.correction_plan.CorrectionPlan.input_fingerprint">input_fingerprint (cytodxrx.plan.correction_plan.CorrectionPlan attribute)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.inspect_design.inspect_experiment">inspect_experiment() (in module cytodxrx.inspect_design)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.discover.DiscoveryResult.inspection">inspection (cytodxrx.discover.DiscoveryResult attribute)</a>
@@ -1202,6 +1207,10 @@
 </li>
         <li><a href="python-api.html#cytodxrx.discover.DiscoveryResult.plan">plan (cytodxrx.discover.DiscoveryResult attribute)</a>
 </li>
+        <li><a href="python-api.html#cytodxrx.plan.correction_plan.plan_integrity_hash">plan_integrity_hash() (in module cytodxrx.plan.correction_plan)</a>
+</li>
+        <li><a href="python-api.html#cytodxrx.plan.correction_plan.CorrectionPlan.plan_integrity_sha256">plan_integrity_sha256 (cytodxrx.plan.correction_plan.CorrectionPlan attribute)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.discover.DiscoveryResult.plan_path">plan_path (cytodxrx.discover.DiscoveryResult property)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.plan.correction_plan.PlanEntry">PlanEntry (class in cytodxrx.plan.correction_plan)</a>
@@ -1226,10 +1235,10 @@
           <li><a href="python-api.html#cytodxrx.experiment_file.ExperimentFile.plate_format">(cytodxrx.experiment_file.ExperimentFile attribute)</a>
 </li>
         </ul></li>
-        <li><a href="python-api.html#cytodxrx.design_study.PLATE_FORMAT">PLATE_FORMAT (in module cytodxrx.design_study)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="python-api.html#cytodxrx.design_study.PLATE_FORMAT">PLATE_FORMAT (in module cytodxrx.design_study)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.plate.plate_format">plate_format() (in module cytodxrx.plate)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.correction.CorrectionContext.plate_layout">plate_layout (cytodxrx.correction.CorrectionContext attribute)</a>
@@ -1282,6 +1291,8 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="python-api.html#cytodxrx.decision_rules.RANDOM_SEED">RANDOM_SEED (in module cytodxrx.decision_rules)</a>
 </li>
+        <li><a href="python-api.html#cytodxrx.corrections.quantile_matching.rank_averaged_reference">rank_averaged_reference() (in module cytodxrx.corrections.quantile_matching)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.plan.correction_plan.read_correction_plan">read_correction_plan() (in module cytodxrx.plan.correction_plan)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.plan.correction_plan.read_correction_plan_snapshot">read_correction_plan_snapshot() (in module cytodxrx.plan.correction_plan)</a>
@@ -1316,10 +1327,10 @@
         </ul></li>
         <li><a href="python-api.html#cytodxrx.correction_pipeline.CorrectionRun.result">result() (cytodxrx.correction_pipeline.CorrectionRun method)</a>
 </li>
-        <li><a href="python-api.html#cytodxrx.correction_pipeline.CorrectionRun.results">results (cytodxrx.correction_pipeline.CorrectionRun attribute)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="python-api.html#cytodxrx.correction_pipeline.CorrectionRun.results">results (cytodxrx.correction_pipeline.CorrectionRun attribute)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.design.Role">Role (class in cytodxrx.design)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.correction.CorrectionContext.role">role (cytodxrx.correction.CorrectionContext attribute)</a>
@@ -1564,7 +1575,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -1584,7 +1595,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="_static/documentation_options.js?v=779b1543"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

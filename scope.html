@@ -220,6 +220,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="glossary.html">Glossary</a></li>
@@ -281,7 +282,7 @@ This page says what is in and out of scope today.</p>
 <li><p>CytoDxRx starts after image analysis, cell quality control and aggregation.
 It does not segment cells, extract features, aggregate cells to wells or select features.</p></li>
 <li><p>It corrects profile-level technical artifacts only, not image-level ones such as illumination.</p></li>
-<li><p>A correction is a constant per well and feature, plus a scale per plate, in the original units of the profiles.
+<li><p>A correction is a constant shift per well and feature in the original units of the profiles.
 The same constants apply to the median of a well’s cells and to every cell in the well.</p></li>
 <li><p>The plate format is a parameter.
 96-well and 384-well designs are supported from the start.</p></li>
@@ -293,7 +294,7 @@ No language model is in the decision path.</p></li>
 CytoDxRx takes un-normalized profiles and returns corrected, un-normalized profiles.
 It scales each plate on its controls internally, only to put plates on common units while it estimates effects.</p></li>
 <li><p>pycytominer is not a dependency.
-CytoDxRx follows its conventions (<code class="docutils literal notranslate"><span class="pre">Metadata_</span></code> columns, tables in and out, parquet files).</p></li>
+CytoDxRx follows its conventions (<code class="docutils literal notranslate"><span class="pre">Metadata_</span></code> columns, tables in and out, parquet and CSV files).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">apply</span></code> accepts a single-cell table keyed on plate and well.
 CytoDxRx does not aggregate cells.</p></li>
 </ul>
@@ -337,7 +338,7 @@ CytoDxRx does not aggregate cells.</p></li>
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -378,7 +379,7 @@ CytoDxRx does not aggregate cells.</p></li>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="_static/documentation_options.js?v=779b1543"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

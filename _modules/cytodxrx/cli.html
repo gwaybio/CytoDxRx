@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -314,9 +315,17 @@
         <span class="p">)</span>
     <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">wrote </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">plan_path</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">run_dir</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">'report.html'</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
-        <span class="s2">"read the report, set each status to approved or rejected, then run apply</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="s2">"read the report, set each status to approved or rejected, set "</span>
+        <span class="s2">"acknowledged_assumptions: true for each approved under_assumption entry, "</span>
+        <span class="s2">"then run apply</span><span class="se">\n</span><span class="s2">"</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="mi">0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_csv_output</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether ``path`` ends in ``.csv`` or ``.csv.gz`` (case-insensitive)."""</span>
+    <span class="n">suffixes</span> <span class="o">=</span> <span class="p">[</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">suffixes</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">suffixes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">".csv"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">suffixes</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">".csv"</span><span class="p">,</span> <span class="s2">".gz"</span><span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_apply</span><span class="p">(</span><span class="n">arguments</span><span class="p">:</span> <span class="n">argparse</span><span class="o">.</span><span class="n">Namespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -328,14 +337,19 @@
 <span class="sd">    own name, so pandas picks the compression of ``.csv.gz`` from it.</span>
 <span class="sd">    """</span>
     <span class="n">output</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">arguments</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+    <span class="n">is_parquet_output</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".parquet"</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_parquet_output</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_is_csv_output</span><span class="p">(</span><span class="n">output</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">output</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: output must be a .parquet, .csv or .csv.gz file"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">inputs</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">arguments</span><span class="o">.</span><span class="n">profiles</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">input_path</span> <span class="ow">in</span> <span class="n">inputs</span><span class="p">:</span>
+        <span class="n">check_output_is_not_input</span><span class="p">(</span><span class="n">input_path</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span>
+    <span class="n">output</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">stream</span> <span class="o">=</span> <span class="p">(</span>
         <span class="nb">len</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span>
-        <span class="ow">and</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".parquet"</span>
-        <span class="ow">and</span> <span class="n">output</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".parquet"</span>
+        <span class="ow">and</span> <span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".parquet"</span>
+        <span class="ow">and</span> <span class="n">is_parquet_output</span>
     <span class="p">)</span>
-    <span class="k">if</span> <span class="n">stream</span><span class="p">:</span>
-        <span class="n">check_output_is_not_input</span><span class="p">(</span><span class="n">inputs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">output</span><span class="p">)</span>
     <span class="k">with</span> <span class="n">staging_folder</span><span class="p">(</span><span class="n">output</span><span class="p">)</span> <span class="k">as</span> <span class="n">staged</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">stream</span><span class="p">:</span>
             <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan_to_parquet</span><span class="p">(</span>
@@ -345,7 +359,7 @@
             <span class="n">corrected</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span>
                 <span class="n">arguments</span><span class="o">.</span><span class="n">correction_plan</span><span class="p">,</span> <span class="n">read_profiles</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
             <span class="p">)</span>
-            <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".parquet"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">is_parquet_output</span><span class="p">:</span>
                 <span class="n">corrected</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">staged</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">corrected</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">staged</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -465,7 +479,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -485,7 +499,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -262,7 +263,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pandas.api.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_numeric_dtype</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pandas.api.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_bool_dtype</span><span class="p">,</span> <span class="n">is_numeric_dtype</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">PLATE</span><span class="p">,</span>
@@ -337,6 +338,20 @@
 <span class="w">        </span><span class="sd">"""The plates of the experiment, in the order of the barcode table."""</span>
         <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">design</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]))</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_normalize_wells</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Normalize every well name, raising `ExperimentError` on bad ones."""</span>
+        <span class="n">wells</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">bad</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">well</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">wells</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plate_format</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">well</span><span class="p">))</span>
+            <span class="k">except</span> <span class="n">WellNameError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+                <span class="n">bad</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">bad</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"wells that are not on a </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">plate_format</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">bad</span><span class="p">[:</span><span class="n">_MAX_REPORTED</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">wells</span>
+
 <div class="viewcode-block" id="Experiment.check_profiles">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.experiment.Experiment.check_profiles">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">check_profiles</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profiles</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
@@ -357,25 +372,19 @@
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ExperimentError</span>
-<span class="sd">            If a column is missing, a well name is not a well of the plate</span>
-<span class="sd">            format, a well appears twice on a plate, a plate name is missing or</span>
-<span class="sd">            not in the design, or a feature is not numeric.</span>
+<span class="sd">            If a column is missing, the table is empty, a well name is not a</span>
+<span class="sd">            well of the plate format, a well appears twice on a plate, a plate</span>
+<span class="sd">            name is missing or not in the design, or a feature is not numeric.</span>
 <span class="sd">        """</span>
         <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="n">PLATE</span><span class="p">,</span> <span class="n">WELL</span><span class="p">)</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the profiles have no column </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-
-        <span class="n">wells</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">bad</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">well</span> <span class="ow">in</span> <span class="n">profiles</span><span class="p">[</span><span class="n">WELL</span><span class="p">]:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">wells</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plate_format</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">well</span><span class="p">))</span>
-            <span class="k">except</span> <span class="n">WellNameError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-                <span class="n">bad</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
-        <span class="k">if</span> <span class="n">bad</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"wells that are not on a </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">plate_format</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">bad</span><span class="p">[:</span><span class="n">_MAX_REPORTED</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">if</span> <span class="n">profiles</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"the profiles have no rows"</span>
             <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+        <span class="n">wells</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_normalize_wells</span><span class="p">(</span><span class="n">profiles</span><span class="p">[</span><span class="n">WELL</span><span class="p">])</span>
 
         <span class="k">if</span> <span class="n">profiles</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="s2">"the profiles have rows with no plate name"</span>
@@ -396,7 +405,11 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="n">features</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="s2">"the profiles have no feature columns"</span>
             <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="n">not_numeric</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">features</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">is_numeric_dtype</span><span class="p">(</span><span class="n">profiles</span><span class="p">[</span><span class="n">c</span><span class="p">])]</span>
+        <span class="n">not_numeric</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">c</span>
+            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">features</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">is_numeric_dtype</span><span class="p">(</span><span class="n">profiles</span><span class="p">[</span><span class="n">c</span><span class="p">])</span> <span class="ow">or</span> <span class="n">is_bool_dtype</span><span class="p">(</span><span class="n">profiles</span><span class="p">[</span><span class="n">c</span><span class="p">])</span>
+        <span class="p">]</span>
         <span class="k">if</span> <span class="n">not_numeric</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"feature columns that are not numeric: </span><span class="si">{</span><span class="n">not_numeric</span><span class="p">[:</span><span class="n">_MAX_REPORTED</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
@@ -415,7 +428,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -435,7 +448,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

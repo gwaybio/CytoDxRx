@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -301,7 +302,7 @@
 <span class="sd">        True when the artifact was tested and its p-value is below</span>
 <span class="sd">        `cytodxrx.decision_rules.SIGNIFICANCE_LEVEL`.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">evidence</span><span class="o">.</span><span class="n">tested</span> <span class="ow">and</span> <span class="n">evidence</span><span class="o">.</span><span class="n">p_value</span> <span class="o">&lt;</span> <span class="n">SIGNIFICANCE_LEVEL</span></div>
+    <span class="k">return</span> <span class="n">evidence</span><span class="o">.</span><span class="n">tested</span> <span class="ow">and</span> <span class="n">evidence</span><span class="o">.</span><span class="n">p_value</span> <span class="o">&lt;=</span> <span class="n">SIGNIFICANCE_LEVEL</span></div>
 
 
 
@@ -469,20 +470,25 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="n">in_use</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">in_use</span>
+        <span class="n">stratum</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">compound</span><span class="p">)[</span><span class="n">in_use</span><span class="p">]</span>
         <span class="n">varies</span> <span class="o">=</span> <span class="n">variant_features</span><span class="p">(</span>
             <span class="n">current</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">in_use</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">finite_columns</span><span class="p">)],</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">in_use</span><span class="p">],</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">is_control</span><span class="p">[</span><span class="n">in_use</span><span class="p">],</span>
+            <span class="n">stratum</span><span class="o">=</span><span class="n">stratum</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">finite_columns</span><span class="p">[</span><span class="n">varies</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="n">fit_plate_scale</span><span class="p">(</span>
             <span class="n">current</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="n">in_use</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">)],</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">in_use</span><span class="p">],</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">is_control</span><span class="p">[</span><span class="n">in_use</span><span class="p">],</span>
+            <span class="n">stratum</span><span class="o">=</span><span class="n">stratum</span><span class="p">,</span>
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">to_scaled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Scale the current values of the usable features; empty wells are 0."""</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">columns</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="n">work</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">n_wells</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">)))</span>
         <span class="n">work</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">in_use</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="o">.</span><span class="n">to_scaled</span><span class="p">(</span>
             <span class="n">current</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ix_</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">in_use</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">)],</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">in_use</span><span class="p">]</span>
@@ -491,6 +497,7 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">shift_to_original</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">shift</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Turn a scaled shift into original units; empty wells get 0."""</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="n">original</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">shift</span><span class="p">)</span>
         <span class="n">original</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">in_use</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="o">.</span><span class="n">shift_to_original</span><span class="p">(</span>
             <span class="n">shift</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">in_use</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">in_use</span><span class="p">]</span>
@@ -576,6 +583,7 @@
             <span class="c1"># the scale is fitted once, on the values left by the corrections so</span>
             <span class="c1"># far, and shared by every plate-scaled correction</span>
             <span class="n">scaled_units</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
+            <span class="k">assert</span> <span class="n">scaled_units</span><span class="o">.</span><span class="n">columns</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
             <span class="k">return</span> <span class="n">scaled_units</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="n">scaled_units</span><span class="o">.</span><span class="n">to_scaled</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">finite_columns</span><span class="p">,</span> <span class="n">current</span><span class="p">[:,</span> <span class="n">finite_columns</span><span class="p">]</span>
 
@@ -655,7 +663,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -675,7 +683,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

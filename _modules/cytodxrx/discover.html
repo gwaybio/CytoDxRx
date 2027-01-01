@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -282,6 +283,7 @@
 <span class="sd">pairs of wells are compared before and after, for the report's checks.</span>
 <span class="sd">"""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
@@ -296,7 +298,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">CORRECTION_ORDER</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_correction_table</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">N_PERMUTATIONS</span><span class="p">,</span> <span class="n">SIGNIFICANCE_LEVEL</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLATE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLATE</span><span class="p">,</span> <span class="n">PLATEMAP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentFile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.inspect_design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">experiment_from_file</span><span class="p">,</span>
@@ -307,6 +309,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.correction_plan</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CorrectionPlan</span><span class="p">,</span>
     <span class="n">PlanEntry</span><span class="p">,</span>
+    <span class="n">plan_integrity_hash</span><span class="p">,</span>
     <span class="n">write_correction_plan</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.profiles_io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_profiles</span>
@@ -471,6 +474,40 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_sha256_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the hex SHA-256 digest of a file."""</span>
+    <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">handle</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="nb">iter</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">handle</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">65536</span><span class="p">),</span> <span class="sa">b</span><span class="s2">""</span><span class="p">):</span>
+            <span class="n">digest</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">digest</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_input_fingerprint</span><span class="p">(</span>
+    <span class="n">experiment_file</span><span class="p">:</span> <span class="n">ExperimentFile</span><span class="p">,</span> <span class="n">platemap_names</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return SHA-256 digests of the inputs that discover read."""</span>
+    <span class="n">platemap_hashes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">platemap_names</span><span class="p">)):</span>
+        <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">experiment_file</span><span class="o">.</span><span class="n">platemap_dir</span> <span class="o">/</span> <span class="n">name</span><span class="p">,</span>
+            <span class="n">experiment_file</span><span class="o">.</span><span class="n">platemap_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">,</span>
+        <span class="p">):</span>
+            <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+                <span class="n">key</span> <span class="o">=</span> <span class="n">candidate</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">platemap_dir</span><span class="p">)</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span>
+                <span class="n">platemap_hashes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_sha256_file</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
+                <span class="k">break</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"experiment_file"</span><span class="p">:</span> <span class="n">_sha256_file</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">path</span><span class="p">),</span>
+        <span class="s2">"barcode_file"</span><span class="p">:</span> <span class="n">_sha256_file</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">barcode_file</span><span class="p">),</span>
+        <span class="s2">"platemaps"</span><span class="p">:</span> <span class="n">platemap_hashes</span><span class="p">,</span>
+        <span class="s2">"profiles"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="n">_relative</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="p">):</span> <span class="n">_sha256_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">profiles</span>
+        <span class="p">},</span>
+    <span class="p">}</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_discover</span><span class="p">(</span>
     <span class="n">experiment_file</span><span class="p">:</span> <span class="n">ExperimentFile</span><span class="p">,</span>
     <span class="n">run_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
@@ -523,22 +560,27 @@
     <span class="n">replicates</span> <span class="o">=</span> <span class="n">replicate_check</span><span class="p">(</span><span class="n">original</span><span class="p">,</span> <span class="n">run</span><span class="o">.</span><span class="n">corrected_values</span><span class="p">,</span> <span class="n">run</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="n">usable</span><span class="p">)</span>
 
     <span class="n">entries</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">run</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
-        <span class="n">name</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">technical_artifact</span>
+    <span class="k">for</span> <span class="n">artifact_result</span> <span class="ow">in</span> <span class="n">run</span><span class="o">.</span><span class="n">results</span><span class="p">:</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">artifact_result</span><span class="o">.</span><span class="n">technical_artifact</span>
         <span class="n">grade</span><span class="p">,</span> <span class="n">assumptions</span> <span class="o">=</span> <span class="n">grades</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
         <span class="n">table</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">shift</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">artifact_result</span><span class="o">.</span><span class="n">shift</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">artifact_result</span><span class="o">.</span><span class="n">corrected_features</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="p">):</span>
             <span class="n">path</span> <span class="o">=</span> <span class="n">run_tables</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.parquet"</span>
             <span class="n">checksum</span> <span class="o">=</span> <span class="n">write_correction_table</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">correction_table</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">run_id</span><span class="p">),</span> <span class="n">path</span><span class="p">)</span>
             <span class="n">relative</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">run_dir</span><span class="p">)</span>
             <span class="n">table</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s2">"path"</span><span class="p">:</span> <span class="n">relative</span><span class="o">.</span><span class="n">as_posix</span><span class="p">(),</span>
                 <span class="s2">"sha256"</span><span class="p">:</span> <span class="n">checksum</span><span class="p">,</span>
-                <span class="s2">"corrected_features"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">corrected_features</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+                <span class="s2">"corrected_features"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">artifact_result</span><span class="o">.</span><span class="n">corrected_features</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
             <span class="p">}</span>
-        <span class="n">status</span> <span class="o">=</span> <span class="s2">"proposed"</span> <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">applied</span> <span class="ow">and</span> <span class="n">table</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"rejected"</span>
-        <span class="n">notes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">notes</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">include</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">found</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">evidence</span><span class="p">):</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"proposed"</span> <span class="k">if</span> <span class="n">artifact_result</span><span class="o">.</span><span class="n">applied</span> <span class="ow">and</span> <span class="n">table</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"rejected"</span>
+        <span class="p">)</span>
+        <span class="n">notes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">artifact_result</span><span class="o">.</span><span class="n">notes</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">include</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">found</span><span class="p">(</span><span class="n">artifact_result</span><span class="o">.</span><span class="n">evidence</span><span class="p">):</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"included on request although its test did not find it"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">grade</span> <span class="o">==</span> <span class="s2">"not_identifiable"</span><span class="p">:</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"the design cannot separate this artifact from biology"</span><span class="p">)</span>
@@ -546,11 +588,11 @@
             <span class="n">PlanEntry</span><span class="p">(</span>
                 <span class="n">technical_artifact</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
                 <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="p">,</span>
-                <span class="n">found</span><span class="o">=</span><span class="n">found</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">evidence</span><span class="p">),</span>
+                <span class="n">found</span><span class="o">=</span><span class="n">found</span><span class="p">(</span><span class="n">artifact_result</span><span class="o">.</span><span class="n">evidence</span><span class="p">),</span>
                 <span class="n">identifiability</span><span class="o">=</span><span class="n">grade</span><span class="p">,</span>
                 <span class="n">assumptions</span><span class="o">=</span><span class="n">assumptions</span><span class="p">,</span>
-                <span class="n">applied_before</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">applied_before</span><span class="p">),</span>
-                <span class="n">evidence</span><span class="o">=</span><span class="n">_evidence_dict</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">evidence</span><span class="p">),</span>
+                <span class="n">applied_before</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">artifact_result</span><span class="o">.</span><span class="n">applied_before</span><span class="p">),</span>
+                <span class="n">evidence</span><span class="o">=</span><span class="n">_evidence_dict</span><span class="p">(</span><span class="n">artifact_result</span><span class="o">.</span><span class="n">evidence</span><span class="p">),</span>
                 <span class="n">correction_table</span><span class="o">=</span><span class="n">table</span><span class="p">,</span>
                 <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">,</span>
             <span class="p">)</span>
@@ -576,7 +618,11 @@
         <span class="p">},</span>
         <span class="n">entries</span><span class="o">=</span><span class="n">entries</span><span class="p">,</span>
         <span class="n">run_id</span><span class="o">=</span><span class="n">run_id</span><span class="p">,</span>
+        <span class="n">input_fingerprint</span><span class="o">=</span><span class="n">_input_fingerprint</span><span class="p">(</span>
+            <span class="n">experiment_file</span><span class="p">,</span> <span class="n">experiment</span><span class="o">.</span><span class="n">design</span><span class="p">[</span><span class="n">PLATEMAP</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+        <span class="p">),</span>
     <span class="p">)</span>
+    <span class="n">plan</span><span class="o">.</span><span class="n">plan_integrity_sha256</span> <span class="o">=</span> <span class="n">plan_integrity_hash</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">DiscoveryResult</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">run</span><span class="p">,</span> <span class="n">inspection</span><span class="p">,</span> <span class="n">profiles</span><span class="p">,</span> <span class="n">run_dir</span><span class="p">,</span> <span class="n">replicates</span><span class="p">)</span>
     <span class="c1"># the plan is what a person approves, so it is written last, in one step</span>
     <span class="n">write_report</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">run_dir</span> <span class="o">/</span> <span class="s2">"report.html"</span><span class="p">)</span>
@@ -595,7 +641,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -615,7 +661,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

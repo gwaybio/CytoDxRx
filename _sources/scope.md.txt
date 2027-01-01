@@ -15,7 +15,7 @@ This page says what is in and out of scope today.
 - CytoDxRx starts after image analysis, cell quality control and aggregation.
   It does not segment cells, extract features, aggregate cells to wells or select features.
 - It corrects profile-level technical artifacts only, not image-level ones such as illumination.
-- A correction is a constant per well and feature, plus a scale per plate, in the original units of the profiles.
+- A correction is a constant shift per well and feature in the original units of the profiles.
   The same constants apply to the median of a well's cells and to every cell in the well.
 - The plate format is a parameter.
   96-well and 384-well designs are supported from the start.
@@ -27,7 +27,7 @@ This page says what is in and out of scope today.
   CytoDxRx takes un-normalized profiles and returns corrected, un-normalized profiles.
   It scales each plate on its controls internally, only to put plates on common units while it estimates effects.
 - pycytominer is not a dependency.
-  CytoDxRx follows its conventions (`Metadata_` columns, tables in and out, parquet files).
+  CytoDxRx follows its conventions (`Metadata_` columns, tables in and out, parquet and CSV files).
 - `apply` accepts a single-cell table keyed on plate and well.
   CytoDxRx does not aggregate cells.
 

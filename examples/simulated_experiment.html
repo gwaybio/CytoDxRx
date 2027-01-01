@@ -220,6 +220,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
@@ -334,6 +335,8 @@ local_spatial              not_identifiable
 
 control wells differ in: nothing
 plate layouts in identifier order: none
+plate layouts with fewer than 16 controls among the compounds: 1, 2, 3, 4
+plates with fewer than 48 control wells: 8 of 8
 </pre></div>
 </div>
 </div>
@@ -428,7 +431,10 @@ Here we approve what was proposed.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plan</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">plan_path</span>
-<span class="n">_</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"status: proposed"</span><span class="p">,</span> <span class="s2">"status: approved"</span><span class="p">))</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"status: proposed"</span><span class="p">,</span> <span class="s2">"status: approved"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"acknowledged_assumptions: false"</span><span class="p">,</span> <span class="s2">"acknowledged_assumptions: true"</span><span class="p">)</span>
+<span class="n">_</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -530,7 +536,7 @@ after:  p = 1.000
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -573,7 +579,7 @@ after:  p = 1.000
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../_static/documentation_options.js?v=779b1543"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -270,8 +271,9 @@
 <span class="sd">- `shrink_amplitude` pulls one plate layout's amplitude toward the others.</span>
 <span class="sd">"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Hashable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Hashable</span><span class="p">,</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypeVar</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -372,7 +374,24 @@
         <span class="n">without_rows</span> <span class="o">=</span> <span class="n">residual</span> <span class="o">-</span> <span class="n">row_level</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span>
         <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">members</span> <span class="ow">in</span> <span class="n">column_groups</span><span class="p">:</span>
             <span class="n">column_level</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">without_rows</span><span class="p">[</span><span class="n">members</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">RowColumnMap</span><span class="p">(</span><span class="n">row_level</span><span class="p">,</span> <span class="n">column_level</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">profiles</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span></div>
+    <span class="c1"># Center present row and column levels separately (Tukey 1977 median polish</span>
+    <span class="c1"># identifiability), absorbing any constant into center so row_level alone</span>
+    <span class="c1"># carries no column offset.</span>
+    <span class="n">present_rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">row_groups</span><span class="p">]</span>
+    <span class="n">present_columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">column_groups</span><span class="p">]</span>
+    <span class="n">row_shift</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">row_level</span><span class="p">[</span><span class="n">present_rows</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">present_rows</span>
+        <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">profiles</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="p">)</span>
+    <span class="n">column_shift</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">column_level</span><span class="p">[</span><span class="n">present_columns</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">present_columns</span>
+        <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">profiles</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="p">)</span>
+    <span class="n">row_level</span><span class="p">[</span><span class="n">present_rows</span><span class="p">]</span> <span class="o">-=</span> <span class="n">row_shift</span>
+    <span class="n">column_level</span><span class="p">[</span><span class="n">present_columns</span><span class="p">]</span> <span class="o">-=</span> <span class="n">column_shift</span>
+    <span class="k">return</span> <span class="n">RowColumnMap</span><span class="p">(</span><span class="n">row_level</span><span class="p">,</span> <span class="n">column_level</span><span class="p">,</span> <span class="o">-</span><span class="p">(</span><span class="n">row_shift</span> <span class="o">+</span> <span class="n">column_shift</span><span class="p">))</span></div>
 
 
 
@@ -436,7 +455,14 @@
     <span class="n">column_level</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_columns</span><span class="p">,</span> <span class="n">profiles</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
     <span class="n">row_level</span><span class="p">[</span><span class="n">present_rows</span><span class="p">]</span> <span class="o">=</span> <span class="n">coef</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">present_rows</span><span class="p">)]</span>
     <span class="n">column_level</span><span class="p">[</span><span class="n">later_columns</span><span class="p">]</span> <span class="o">=</span> <span class="n">coef</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">present_rows</span><span class="p">)</span> <span class="p">:]</span>
-    <span class="k">return</span> <span class="n">RowColumnMap</span><span class="p">(</span><span class="n">row_level</span><span class="p">,</span> <span class="n">column_level</span><span class="p">,</span> <span class="p">(</span><span class="n">design</span> <span class="o">@</span> <span class="n">coef</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span></div>
+    <span class="c1"># Enforce sum-to-zero centering on present rows and present columns so</span>
+    <span class="c1"># row_level carries no reference-column offset when applied alone.</span>
+    <span class="n">row_mean</span> <span class="o">=</span> <span class="n">row_level</span><span class="p">[</span><span class="n">present_rows</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">column_mean</span> <span class="o">=</span> <span class="n">column_level</span><span class="p">[</span><span class="n">present_columns</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">row_level</span><span class="p">[</span><span class="n">present_rows</span><span class="p">]</span> <span class="o">-=</span> <span class="n">row_mean</span>
+    <span class="n">column_level</span><span class="p">[</span><span class="n">present_columns</span><span class="p">]</span> <span class="o">-=</span> <span class="n">column_mean</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="p">(</span><span class="n">design</span> <span class="o">@</span> <span class="n">coef</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="n">row_mean</span> <span class="o">-</span> <span class="n">column_mean</span>
+    <span class="k">return</span> <span class="n">RowColumnMap</span><span class="p">(</span><span class="n">row_level</span><span class="p">,</span> <span class="n">column_level</span><span class="p">,</span> <span class="n">center</span><span class="p">)</span></div>
 
 
 
@@ -467,7 +493,11 @@
     <span class="n">weight</span> <span class="o">=</span> <span class="n">energy</span><span class="p">[</span><span class="n">usable</span><span class="p">]</span>
     <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">slope</span><span class="p">)</span>
     <span class="n">cumulative</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">weight</span><span class="p">[</span><span class="n">order</span><span class="p">])</span>
-    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">slope</span><span class="p">[</span><span class="n">order</span><span class="p">][</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative</span><span class="p">,</span> <span class="n">cumulative</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)])</span></div>
+    <span class="n">half</span> <span class="o">=</span> <span class="n">cumulative</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative</span><span class="p">,</span> <span class="n">half</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">cumulative</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="n">half</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span> <span class="ow">and</span> <span class="n">idx</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">order</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">slope</span><span class="p">[</span><span class="n">order</span><span class="p">[</span><span class="n">idx</span><span class="p">]]</span> <span class="o">+</span> <span class="n">slope</span><span class="p">[</span><span class="n">order</span><span class="p">[</span><span class="n">idx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">slope</span><span class="p">[</span><span class="n">order</span><span class="p">[</span><span class="n">idx</span><span class="p">]])</span></div>
 
 
 
@@ -484,51 +514,83 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    float</span>
-<span class="sd">        ``sum(profiles * map) / sum(map ** 2)``.</span>
+<span class="sd">        ``sum(profiles * map) / sum(map ** 2)``, or ``0.0`` if the map is 0.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">profiles</span> <span class="o">*</span> <span class="n">map_values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="p">(</span><span class="n">map_values</span> <span class="o">*</span> <span class="n">map_values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span></div>
+    <span class="n">denom</span> <span class="o">=</span> <span class="nb">float</span><span class="p">((</span><span class="n">map_values</span> <span class="o">*</span> <span class="n">map_values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+    <span class="k">if</span> <span class="n">denom</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">0.0</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">profiles</span> <span class="o">*</span> <span class="n">map_values</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">denom</span><span class="p">)</span></div>
 
+
+
+<span class="n">_Key</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">"_Key"</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">Hashable</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="shrink_amplitude">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.position_map.shrink_amplitude">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">shrink_amplitude</span><span class="p">(</span>
-    <span class="n">amplitudes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Hashable</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]],</span> <span class="n">target</span><span class="p">:</span> <span class="n">Hashable</span>
+    <span class="n">amplitudes</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">_Key</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]],</span> <span class="n">target</span><span class="p">:</span> <span class="n">_Key</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Shrink one layout's amplitude toward the other layouts (empirical Bayes).</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Shrink one unit's estimate toward the pooled mean (empirical Bayes).</span>
 
-<span class="sd">    Let ``a`` and ``se`` be the amplitudes and standard errors of the other layouts.</span>
-<span class="sd">    ``tau2 = max(0, var(a) - mean(se ** 2))`` is the layout-to-layout variance left</span>
-<span class="sd">    after sampling error, ``mean`` is the average of ``a`` weighted by</span>
-<span class="sd">    ``1 / (se ** 2 + tau2)``, and the result is ``mean + w * (own - mean)`` with</span>
-<span class="sd">    ``w = tau2 / (tau2 + own_se ** 2)``, between 0 and 1.</span>
-<span class="sd">    With fewer than two other layouts the own amplitude is returned.</span>
+<span class="sd">    Uses the DerSimonian &amp; Laird (1986) random-effects moment estimator for the</span>
+<span class="sd">    between-unit variance ``tau2`` across all ``K`` units (Viechtbauer 2005):</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        w_i = \frac{1}{\sigma_i^2}, \quad</span>
+<span class="sd">        \bar a_w = \frac{\sum w_i a_i}{\sum w_i}, \quad</span>
+<span class="sd">        Q = \sum w_i (a_i - \bar a_w)^2, \quad</span>
+<span class="sd">        \tau^2 = \max\!\left(</span>
+<span class="sd">            0, \frac{Q - (K - 1)}{\sum w_i - \sum w_i^2 / \sum w_i}</span>
+<span class="sd">        \right)</span>
+
+<span class="sd">    Then ``mu`` is the inverse-variance mean with weights ``1 / (sigma_i^2 + tau2)``,</span>
+<span class="sd">    and the empirical Bayes posterior mean is</span>
+<span class="sd">    ``mu + (tau2 / (tau2 + own_se^2)) * (own - mu)`` (Morris 1983).</span>
+<span class="sd">    With fewer than three units total, or when ``own_se == 0``, the unit's own</span>
+<span class="sd">    estimate is returned unchanged.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    amplitudes : dict</span>
-<span class="sd">        Each layout's amplitude and standard error.</span>
+<span class="sd">    amplitudes : mapping</span>
+<span class="sd">        Each unit's estimate and standard error.</span>
 <span class="sd">    target : hashable</span>
-<span class="sd">        The layout to shrink.</span>
+<span class="sd">        The unit to shrink.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    float</span>
-<span class="sd">        The shrunk amplitude.</span>
+<span class="sd">        The shrunk estimate, always between ``own`` and the pooled mean ``mu``.</span>
 <span class="sd">    """</span>
-    <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">amplitudes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="o">!=</span> <span class="n">target</span><span class="p">]</span>
     <span class="n">own</span><span class="p">,</span> <span class="n">own_se</span> <span class="o">=</span> <span class="n">amplitudes</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">others</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>  <span class="c1"># noqa: PLR2004 - a variance needs two layouts</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="ow">or</span> <span class="n">own_se</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>  <span class="c1"># noqa: PLR2004 - variance needs &gt;= 3 units</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">own</span><span class="p">)</span>
-    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">others</span><span class="p">])</span>
-    <span class="n">errors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">others</span><span class="p">])</span>
-    <span class="n">tau2</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">values</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">errors</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
-    <span class="n">variances</span> <span class="o">=</span> <span class="n">errors</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">tau2</span>
-    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">variances</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
-        <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="n">variances</span><span class="p">)</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">amplitudes</span><span class="o">.</span><span class="n">values</span><span class="p">()],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">errors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">amplitudes</span><span class="o">.</span><span class="n">values</span><span class="p">()],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">variances_within</span> <span class="o">=</span> <span class="n">errors</span><span class="o">**</span><span class="mi">2</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">variances_within</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="n">weights</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">variances_within</span>
+        <span class="n">w_max</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">weights</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+        <span class="n">scaled</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">/</span> <span class="n">w_max</span>
+        <span class="n">s_sum</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">scaled</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+        <span class="n">fixed_mean</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">scaled</span> <span class="o">*</span> <span class="n">values</span><span class="p">)</span> <span class="o">/</span> <span class="n">s_sum</span><span class="p">)</span>
+        <span class="n">q_stat</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">weights</span> <span class="o">*</span> <span class="p">(</span><span class="n">values</span> <span class="o">-</span> <span class="n">fixed_mean</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
+        <span class="c1"># Numerically stable form of C = sum(w) - sum(w^2) / sum(w):</span>
+        <span class="c1"># avoids catastrophic cancellation when one weight dominates.</span>
+        <span class="n">other_sums</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">scaled</span><span class="p">,</span> <span class="n">i</span><span class="p">)))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scaled</span><span class="p">))]</span>
+        <span class="p">)</span>
+        <span class="n">c_denom</span> <span class="o">=</span> <span class="n">w_max</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">scaled</span> <span class="o">*</span> <span class="n">other_sums</span><span class="p">))</span> <span class="o">/</span> <span class="n">s_sum</span>
+        <span class="n">tau2</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="p">(</span><span class="n">q_stat</span> <span class="o">-</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span> <span class="o">/</span> <span class="n">c_denom</span><span class="p">)</span> <span class="k">if</span> <span class="n">c_denom</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">mean</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">variances</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]))</span>
-    <span class="n">weight</span> <span class="o">=</span> <span class="n">tau2</span> <span class="o">/</span> <span class="p">(</span><span class="n">tau2</span> <span class="o">+</span> <span class="n">own_se</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="n">tau2</span> <span class="o">+</span> <span class="n">own_se</span><span class="o">**</span><span class="mi">2</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="n">tau2</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span> <span class="o">-</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">variances_within</span><span class="p">)))</span>
+    <span class="n">total_variances</span> <span class="o">=</span> <span class="n">variances_within</span> <span class="o">+</span> <span class="n">tau2</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">total_variances</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="n">mean</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">total_variances</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">mean</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">total_variances</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]))</span>
+    <span class="n">weight</span> <span class="o">=</span> <span class="n">tau2</span> <span class="o">/</span> <span class="p">(</span><span class="n">tau2</span> <span class="o">+</span> <span class="n">own_se</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">mean</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">*</span> <span class="p">(</span><span class="n">own</span> <span class="o">-</span> <span class="n">mean</span><span class="p">))</span></div>
 
 
@@ -604,13 +666,14 @@
 <span class="sd">        The profiles, their zero-based rows and columns, their layouts, their</span>
 <span class="sd">        compounds and their kinds of cells.</span>
 <span class="sd">    """</span>
+    <span class="k">assert</span> <span class="n">context</span><span class="o">.</span><span class="n">kind</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">replicate_grouping</span> <span class="o">==</span> <span class="s2">"compound_position"</span><span class="p">:</span>
         <span class="n">plate_centered</span> <span class="o">=</span> <span class="n">center_within_groups</span><span class="p">(</span>
             <span class="n">values</span><span class="p">[</span><span class="n">wells</span><span class="p">],</span> <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">)[</span><span class="n">wells</span><span class="p">]</span>
         <span class="p">)</span>
         <span class="n">compound</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">compound</span><span class="p">[</span><span class="n">wells</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">compound_pattern</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">compound</span> <span class="o">=</span> <span class="n">compound</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">compound_pattern</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">compound</span> <span class="o">=</span> <span class="n">compound</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">compound_pattern</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="n">compound</span><span class="p">)</span>
         <span class="n">keys</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
             <span class="p">{</span>
                 <span class="s2">"compound"</span><span class="p">:</span> <span class="n">compound</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span>
@@ -720,7 +783,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -740,7 +803,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

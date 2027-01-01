@@ -220,6 +220,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="glossary.html">Glossary</a></li>
@@ -264,35 +265,32 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="the-statistics-of-cytodxrx">
 <h1>The statistics of CytoDxRx<a class="headerlink" href="#the-statistics-of-cytodxrx" title="Link to this heading">¶</a></h1>
-<p>This page states every adjustment CytoDxRx makes as a formula, works a small example by hand, and runs the code on the same example.
-Every <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code> line below is executed by the test suite (<code class="docutils literal notranslate"><span class="pre">tests/test_statistics_document.py</span></code>), so the hand results and the code cannot drift apart.
-Examples that need a whole design are proven in the tests named at the end of each section.</p>
+<p>This page explains <strong>what CytoDxRx does in plain English</strong>, followed by the <strong>exact statistical derivation</strong>, a hand-worked example, and executable doctests (<code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code>) run by <code class="docutils literal notranslate"><span class="pre">tests/test_statistics_document.py</span></code> so the prose, formulas, and code never drift apart.</p>
+<p>Full bibliographic details for every citation appear in <a class="reference external" href="https://github.com/WayScience/CytoDxRx/blob/main/CITATION.cff">CITATION.cff</a> and in the <a class="reference internal" href="#references">References</a> section below.</p>
 <section id="notation">
 <h2>Notation<a class="headerlink" href="#notation" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p><span class="math notranslate nohighlight">\(x_{w,f}\)</span>: the value of feature <span class="math notranslate nohighlight">\(f\)</span> in well <span class="math notranslate nohighlight">\(w\)</span>, in the original units of the profiles.</p></li>
-<li><p><span class="math notranslate nohighlight">\(p(w)\)</span>, <span class="math notranslate nohighlight">\(r(w)\)</span>, <span class="math notranslate nohighlight">\(c(w)\)</span>, <span class="math notranslate nohighlight">\(L(w)\)</span>: the plate, row, column and plate layout of well <span class="math notranslate nohighlight">\(w\)</span>.</p></li>
-<li><p><span class="math notranslate nohighlight">\(u(w)\)</span>: the control a control well holds, such as DMSO.</p></li>
-<li><p><span class="math notranslate nohighlight">\(k(w)\)</span>: the kind of cells in well <span class="math notranslate nohighlight">\(w\)</span>, from the biology columns of the experiment file (one kind when there are none). Each correction below compares only wells of one kind (and, for controls, of one control), as its section says, so a difference between kinds is not fitted as an artifact. The exception is the pccma option <code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code> of the control-to-interior offset, which pools the compound wells of all kinds; discover never uses it.</p></li>
-<li><p>Every correction is a <strong>shift</strong> <span class="math notranslate nohighlight">\(\delta_{w,f}\)</span> that is <strong>added</strong>: <span class="math notranslate nohighlight">\(x'_{w,f} = x_{w,f} + \delta_{w,f}\)</span>.
-It is one number per well and feature, so the same shift applies to every cell of the well.</p></li>
+<li><p><span class="math notranslate nohighlight">\(x_{w,f}\)</span>: value of feature <span class="math notranslate nohighlight">\(f\)</span> in well <span class="math notranslate nohighlight">\(w\)</span>, in the original units of the profiles.</p></li>
+<li><p><span class="math notranslate nohighlight">\(p(w)\)</span>, <span class="math notranslate nohighlight">\(r(w)\)</span>, <span class="math notranslate nohighlight">\(c(w)\)</span>, <span class="math notranslate nohighlight">\(L(w)\)</span>: plate, row, column, and plate layout of well <span class="math notranslate nohighlight">\(w\)</span>.</p></li>
+<li><p><span class="math notranslate nohighlight">\(u(w)\)</span>: control identity in a control well (e.g., DMSO).</p></li>
+<li><p><span class="math notranslate nohighlight">\(k(w)\)</span>: biological kind of cells in well <span class="math notranslate nohighlight">\(w\)</span> from <code class="docutils literal notranslate"><span class="pre">biology_columns</span></code> (one kind when none are given). By default, every correction compares only wells of the same kind (and, for controls, the same control) so biological differences between cell types or controls are never fitted as technical artifacts. The exception is the legacy pccma option <code class="docutils literal notranslate"><span class="pre">ControlInteriorMatching(reference=&quot;compounds&quot;)</span></code>, which pools compound wells across kinds within each layout and is never used by <code class="docutils literal notranslate"><span class="pre">discover</span></code>.</p></li>
+<li><p>Every correction is an <strong>additive shift</strong> <span class="math notranslate nohighlight">\(\delta_{w,f}\)</span> in original units: <span class="math notranslate nohighlight">\(x'_{w,f} = x_{w,f} + \delta_{w,f}\)</span>. Because every cell in well <span class="math notranslate nohighlight">\(w\)</span> receives the same shift, the median of the corrected cells equals the corrected well profile.</p></li>
 </ul>
 </section>
-<section id="plate-scaling-the-units-of-the-cell-count-and-tilt-corrections">
-<span id="1-plate-scaling-the-units-of-the-cell-count-and-tilt-corrections"></span><h2>1. Plate scaling: the units of the cell-count and tilt corrections<a class="headerlink" href="#plate-scaling-the-units-of-the-cell-count-and-tilt-corrections" title="Link to this heading">¶</a></h2>
-<p>Each plate is centered on the median of its control wells and divided by the scaled median absolute deviation (MAD) of the controls, as pycytominer’s <code class="docutils literal notranslate"><span class="pre">mad_robustize</span></code> does:</p>
+<hr class="docutils" />
+<section id="plate-scaling-common-units-for-cell-count-and-tilt-fitting">
+<span id="1-plate-scaling-common-units-for-cell-count-and-tilt-fitting"></span><h2>1. Plate scaling: common units for cell-count and tilt fitting<a class="headerlink" href="#plate-scaling-common-units-for-cell-count-and-tilt-fitting" title="Link to this heading">¶</a></h2>
+<p><strong>In plain English.</strong> Raw CellProfiler features live on wildly different scales (areas in thousands of pixels, correlations between −1 and 1, intensities in arbitrary units). Before fitting cell-count slopes or spatial tilt maps across plates, CytoDxRx puts every feature on a common scale using each plate’s control wells, then converts the fitted shift back into original units before saving it.</p>
+<p><strong>Derivation.</strong> Following <code class="docutils literal notranslate"><span class="pre">pycytominer</span></code>’s <code class="docutils literal notranslate"><span class="pre">mad_robustize</span></code> and the normal-consistency median absolute deviation (MAD) scale of Rousseeuw &amp; Croux (1993), for each plate <span class="math notranslate nohighlight">\(p\)</span> and feature <span class="math notranslate nohighlight">\(f\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[m_{p,f} = \operatorname{median}_{w \in C_p} x_{w,f}, \qquad
-s_{p,f} = 1.4826 \cdot \operatorname{median}_{w \in C_p} \lvert x_{w,f} - m_{p,f} \rvert, \qquad
+s_{p,f} = 1.4826 \cdot \operatorname{median}_{w \in C_p^{\text{rep}}} \lvert r_{w,f} \rvert, \qquad
 z_{w,f} = \frac{x_{w,f} - m_{p,f}}{s_{p,f} + 10^{-18}}\]</div>
 </div>
-<p>where <span class="math notranslate nohighlight">\(C_p\)</span> are the control wells of plate <span class="math notranslate nohighlight">\(p\)</span>.
-A shift found in scaled units is turned back with <span class="math notranslate nohighlight">\(\delta^{\text{original}}_{w,f} = \delta^{\text{scaled}}_{w,f} \cdot s_{p(w),f}\)</span>: a shift is a difference, so the center does not enter.
-A feature is scaled only if, on every plate, its control MAD is not 0 and <span class="math notranslate nohighlight">\(\lvert \text{MAD} / \text{median} \rvert &gt; 10^{-3}\)</span>.</p>
-<p><strong>Example.</strong> Controls 1, 2, 3, 4, 10 and a compound well at 100.
-The median is 3; the absolute deviations are 2, 1, 0, 1, 7, whose median is 1; so <span class="math notranslate nohighlight">\(s = 1.4826\)</span>.
-A value of 4.4826 is <span class="math notranslate nohighlight">\((4.4826 - 3) / 1.4826 = 1\)</span> scaled unit, and a scaled shift of 2 is <span class="math notranslate nohighlight">\(2 \times 1.4826 = 2.9652\)</span> in original units.</p>
+<p>where <span class="math notranslate nohighlight">\(C_p\)</span> are all control wells of plate <span class="math notranslate nohighlight">\(p\)</span>, <span class="math notranslate nohighlight">\(C_p^{\text{rep}} \subseteq C_p\)</span> are the control wells in replicated <code class="docutils literal notranslate"><span class="pre">(control,</span> <span class="pre">kind)</span></code> strata (strata with at least 2 wells; singleton strata have identically zero residuals and are excluded, giving <span class="math notranslate nohighlight">\(s_{p,f} = 0\)</span> if none qualify), and <span class="math notranslate nohighlight">\(r_{w,f} = x_{w,f} - \operatorname{median}_{v \in C_{p,u(w),k(w)}} x_{v,f}\)</span> are within-stratum control residuals so biological spread between distinct controls or cell kinds does not inflate the technical scale <span class="math notranslate nohighlight">\(s_{p,f}\)</span>. A shift fitted in scaled units is converted back by <span class="math notranslate nohighlight">\(\delta^{\text{original}}_{w,f} = \delta^{\text{scaled}}_{w,f} \cdot s_{p(w),f}\)</span>.</p>
+<p>A feature is included in plate-scaled corrections only if, on every plate, its raw control MAD is strictly positive (<span class="math notranslate nohighlight">\(s_{p,f} &gt; 0\)</span>) and either <span class="math notranslate nohighlight">\(m_{p,f} = 0\)</span> (preserving signed features like correlations or orientations) or <span class="math notranslate nohighlight">\(\lvert \text{MAD} / m_{p,f} \rvert &gt; 10^{-3}\)</span>.</p>
+<p><strong>Example.</strong> Controls 1, 2, 3, 4, 10 and a compound well at 100: median is 3, absolute deviations are 2, 1, 0, 1, 7 (median 1), so <span class="math notranslate nohighlight">\(s = 1.4826\)</span>. A value of <span class="math notranslate nohighlight">\(4.4826\)</span> is <span class="math notranslate nohighlight">\((4.4826 - 3)/1.4826 = 1\)</span> scaled unit, and a scaled shift of <span class="math notranslate nohighlight">\(2\)</span> is <span class="math notranslate nohighlight">\(2 \times 1.4826 = 2.9652\)</span> in original units.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate_scaling</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_plate_scale</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">4.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">10.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">100.0</span><span class="p">]])</span>
@@ -309,89 +307,95 @@ A value of 4.4826 is <span class="math notranslate nohighlight">\((4.4826 - 3) /
 </pre></div>
 </div>
 </section>
-<section id="rank-preserving-matching-the-two-control-column-corrections">
-<span id="2-rank-preserving-matching-the-two-control-column-corrections"></span><h2>2. Rank-preserving matching: the two control-column corrections<a class="headerlink" href="#rank-preserving-matching-the-two-control-column-corrections" title="Link to this heading">¶</a></h2>
-<p>To map values <span class="math notranslate nohighlight">\(v_1, \dots, v_n\)</span> onto a reference <span class="math notranslate nohighlight">\(u_{(1)} \le \dots \le u_{(m)}\)</span>, the value of rank <span class="math notranslate nohighlight">\(k\)</span> (counted from 0) sits at the percentile <span class="math notranslate nohighlight">\(q_k = (k + 0.5)/n\)</span> and takes the reference value at that percentile, interpolated linearly between the reference points <span class="math notranslate nohighlight">\(\big((j + 0.5)/m,\ u_{(j+1)}\big)\)</span>:</p>
+<hr class="docutils" />
+<section id="control-column-and-control-to-interior-offsets">
+<span id="2-control-column-and-control-to-interior-offsets"></span><h2>2. Control-column and control-to-interior offsets<a class="headerlink" href="#control-column-and-control-to-interior-offsets" title="Link to this heading">¶</a></h2>
+<section id="a-control-column-offset-rank-averaged-quantile-alignment">
+<span id="2a-control-column-offset-rank-averaged-quantile-alignment"></span><h3>2a. Control-column offset (rank-averaged quantile alignment)<a class="headerlink" href="#a-control-column-offset-rank-averaged-quantile-alignment" title="Link to this heading">¶</a></h3>
+<p><strong>In plain English.</strong> Plates often put negative controls in two outer columns (for example columns 2 and 11). If one side of the plate runs warmer or evaporates faster, those two control columns disagree even though they hold identical DMSO. CytoDxRx lines up the control-only columns by mapping each column’s sorted values onto the <strong>rank-averaged</strong> distribution across the control columns (Bolstad et al. 2003). Averaging sorted quantiles removes the column-to-column shift without inflating within-column spread (unlike pooling raw shifted values into a bimodal mixture).</p>
+<p><strong>Derivation.</strong> For each plate, control <span class="math notranslate nohighlight">\(u\)</span>, and cell kind <span class="math notranslate nohighlight">\(k\)</span>, let <span class="math notranslate nohighlight">\(G_1, \dots, G_C\)</span> be the control-only columns containing <span class="math notranslate nohighlight">\((u, k)\)</span>, with sizes <span class="math notranslate nohighlight">\(n_1, \dots, n_C\)</span> and <span class="math notranslate nohighlight">\(m = \max_c n_c\)</span>. Each column is sorted and interpolated onto the common grid <span class="math notranslate nohighlight">\(q_j = (j + 0.5)/m\)</span>, then averaged across columns to form the sorted reference <span class="math notranslate nohighlight">\(u_{(1)} \le \dots \le u_{(m)}\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[v_k \mapsto \operatorname{interp}\!\left(\tfrac{k + 0.5}{n};\ \tfrac{j + 0.5}{m},\ u_{(j+1)}\right)\]</div>
+\[u_{(j+1)} = \frac{1}{C} \sum_{c=1}^{C} \operatorname{interp}\!\left(\tfrac{j + 0.5}{m};\ \tfrac{r + 0.5}{n_c},\ v^{(c)}_{(r+1)}\right)\]</div>
 </div>
-<p>Ranks are kept, so the order of the wells does not change; only their distribution does.</p>
-<p><strong>Example.</strong> Values 3, 1, 2 onto the reference 10, 20, 30, 40.
-Ranks 2, 0, 1 sit at percentiles 5/6, 1/6, 1/2; the reference sits at 1/8, 3/8, 5/8, 7/8.
-So 1/6 maps to <span class="math notranslate nohighlight">\(10 + (1/6 - 1/8)/(1/4) \times 10 = 11.667\)</span>, 1/2 to 25, and 5/6 to 38.333.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.corrections.quantile_matching</span><span class="w"> </span><span class="kn">import</span> <span class="n">match_to_reference</span>
+<p>Each column’s value of rank <span class="math notranslate nohighlight">\(k\)</span> (stable sort preserving order of appearance for ties) is mapped onto <span class="math notranslate nohighlight">\(u\)</span> at percentile <span class="math notranslate nohighlight">\((k + 0.5)/n_c\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[v_k \mapsto \operatorname{interp}\!\left(\tfrac{k + 0.5}{n};\ \tfrac{j + 0.5}{m},\ u_{(j+1)}\right), \qquad \delta_{w,f} = \text{mapped} - x_{w,f}\]</div>
+</div>
+<p><strong>Example.</strong> Column 2 holds <span class="math notranslate nohighlight">\(\{0, 1\}\)</span> and column 11 holds <span class="math notranslate nohighlight">\(\{10, 11\}\)</span> (both with spread 1). The rank-averaged reference is <span class="math notranslate nohighlight">\(\{5, 6\}\)</span> (preserving spread 1), so column 2 shifts by <span class="math notranslate nohighlight">\(+5\)</span> and column 11 shifts by <span class="math notranslate nohighlight">\(-5\)</span>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.corrections.quantile_matching</span><span class="w"> </span><span class="kn">import</span> <span class="n">match_to_reference</span><span class="p">,</span> <span class="n">rank_averaged_reference</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ref</span> <span class="o">=</span> <span class="n">rank_averaged_reference</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">10.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">11.0</span><span class="p">]])])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">ref</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]</span>
+<span class="go">[5.0, 6.0]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">mapped</span> <span class="o">=</span> <span class="n">match_to_reference</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">10.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">20.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">30.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">40.0</span><span class="p">]]))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">mapped</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]]</span>
 <span class="go">[38.333, 11.667, 25.0]</span>
 
 </pre></div>
 </div>
-<p><strong>Control-column offset.</strong> On each plate and for each control on each kind of cells, the wells of that control and kind in each column that holds only controls are matched onto the pooled wells of that control and kind in all those columns of the plate: <span class="math notranslate nohighlight">\(\delta_{w,f} = \text{matched} - x_{w,f}\)</span>. A control and kind found in one control column only are left as they are.
-Matching within a kind keeps biology: with healthy DMSO at 10 and failing DMSO at 20, a column of three healthy and one failing well and a column of one healthy and three failing wells would both be pulled to 10, 10, 20, 20 if pooled, halving the difference between the kinds; within each kind, nothing moves.
-For example, column 2 holding 0 and 1 and column 11 holding 10 and 11 pool to 0, 1, 10, 11; two wells per column sit at percentiles 1/4 and 3/4, which map to 0.5 and 10.5, so column 2 moves by 0.5 and 9.5 and column 11 by −9.5 and −0.5.</p>
-<p><strong>Control-to-interior offset.</strong> On each plate <span class="math notranslate nohighlight">\(p\)</span>, for each control on each kind of cells, the outer wells <span class="math notranslate nohighlight">\(O_p\)</span> (in use, in the columns without compounds; all such columns together, since the control-column offset has lined them up) are compared with the reference <span class="math notranslate nohighlight">\(R_p\)</span>, the same control on the same kind in the plate’s compound columns. Per feature, in units of the plate’s control spread <span class="math notranslate nohighlight">\(s_p\)</span> (1.4826 times the MAD of all its control wells):</p>
+</section>
+<section id="b-control-to-interior-offset-empirical-bayes-across-plates">
+<span id="2b-control-to-interior-offset-empirical-bayes-across-plates"></span><h3>2b. Control-to-interior offset (empirical Bayes across plates)<a class="headerlink" href="#b-control-to-interior-offset-empirical-bayes-across-plates" title="Link to this heading">¶</a></h3>
+<p><strong>In plain English.</strong> Even after outer control columns agree with each other, they may still sit systematically above or below controls placed <em>inside</em> the compound region (Lundholt et al. 2003; Malo et al. 2006). Because a single plate often has only a handful of interior control wells, estimating the outer-minus-interior offset plate by plate can be noisy. CytoDxRx estimates each plate’s offset and its sampling uncertainty, then uses empirical Bayes shrinkage across all plates of the screen so noisy single-plate fluctuations shrink toward the shared screen-wide offset while genuine plate-specific offsets are preserved.</p>
+<p><strong>Derivation.</strong> On each plate <span class="math notranslate nohighlight">\(p\)</span>, for each control <span class="math notranslate nohighlight">\(u\)</span> and cell kind <span class="math notranslate nohighlight">\(k\)</span>, compare outer control wells <span class="math notranslate nohighlight">\(O_p\)</span> (<span class="math notranslate nohighlight">\(n_O \ge 2\)</span>) against interior reference controls <span class="math notranslate nohighlight">\(R_p\)</span> (<span class="math notranslate nohighlight">\(n_R \ge 2\)</span>) in units of the plate’s within-stratum control spread <span class="math notranslate nohighlight">\(s_{p,f}\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[d_p = \frac{\operatorname{median}(O_p) - \operatorname{median}(R_p)}{s_p}, \qquad
-\sigma_p = \frac{1.2533}{s_p}\sqrt{\frac{s_O^2}{n_O} + \frac{s_R^2}{n_R}}\]</div>
+\[d_{p,f} = \frac{\operatorname{median}(O_p) - \operatorname{median}(R_p)}{s_{p,f}}, \qquad
+\sigma_{p,f} = \sqrt{\frac{c(n_O)^2}{n_O} + \frac{c(n_R)^2}{n_R}}\]</div>
 </div>
-<p>where <span class="math notranslate nohighlight">\(s_O\)</span> and <span class="math notranslate nohighlight">\(s_R\)</span> are 1.4826 times the MAD of each set, <span class="math notranslate nohighlight">\(n_O\)</span> and <span class="math notranslate nohighlight">\(n_R\)</span> their numbers of wells, and 1.2533 (<span class="math notranslate nohighlight">\(\sqrt{\pi/2}\)</span>) the standard error of a median over that of a mean.
-Each <span class="math notranslate nohighlight">\(d_p\)</span> is shrunk toward the other plates of the experiment with the same control and kind exactly as a tilt amplitude is (section 4d), giving <span class="math notranslate nohighlight">\(\hat d_p\)</span>, and every outer well of the group moves by <span class="math notranslate nohighlight">\(\delta_{w,f} = -\hat d_{p,f} \, s_{p,f}\)</span>: a constant per plate, control, kind and feature, so ranks are kept.
-With no real offset, the plate-to-plate variance <span class="math notranslate nohighlight">\(\tau^2\)</span> is about 0 and each plate gets the others’ mean, so the noise of a few interior wells moves a plate much less (about half as much in the simulation, since <span class="math notranslate nohighlight">\(\tau^2\)</span> estimated from few wells is often above 0); an offset shared by the plates is kept; a plate-specific offset (such as the half of one column’s offset that the control-column alignment leaves in all of a plate’s controls) is kept as far as the evidence supports.
-The pull is toward all plates of the experiment, not a layout’s plates, because a layout often has two plates and with fewer than two others nothing is shrunk.
-A plate with fewer than two outer or two reference wells of a control and kind is left as it is, with a note, and takes no part in the test; empty wells, and outer wells without a reference, are never corrected.</p>
-<p><strong>Example.</strong> Outer DMSO at 3 and 4, interior DMSO at 0 and 1, and <span class="math notranslate nohighlight">\(s_p = 1\)</span>: <span class="math notranslate nohighlight">\(d_p = 3.5 - 0.5 = 3\)</span>; both MADs are 0.5, so <span class="math notranslate nohighlight">\(\sigma_p = 1.2533 \times \sqrt{2 \times 0.7413^2 / 2} = 0.929\)</span>.
-Four plates with offsets 1, −1, 0 and 0 and standard errors 1: for the first, the others’ variance <span class="math notranslate nohighlight">\(1/3\)</span> is below their mean <span class="math notranslate nohighlight">\(\sigma^2 = 1\)</span>, so <span class="math notranslate nohighlight">\(\tau^2 = 0\)</span> and it gets the others’ mean, <span class="math notranslate nohighlight">\(-1/3\)</span>.
-If all four read 3, 3.2, 2.8 and 3 with standard errors 0.93, the shared offset is kept: about 3 each.
-If every DMSO well is at 0 and the compounds at 10, nothing moves, because the compound-versus-DMSO difference is biology.</p>
+<p>where <span class="math notranslate nohighlight">\(c(n) = 1.0\)</span> for <span class="math notranslate nohighlight">\(n = 2\)</span> (median equals mean) and <span class="math notranslate nohighlight">\(c(n) = \sqrt{\pi/2} \approx 1.2533\)</span> for <span class="math notranslate nohighlight">\(n \ge 3\)</span> (asymptotic efficiency of the normal median). Using the pooled plate spread <span class="math notranslate nohighlight">\(s_{p,f}\)</span> avoids noisy 2-well MAD estimates dominating inverse-variance weights; any feature with <span class="math notranslate nohighlight">\(s_{p,f} = 0\)</span> on plate <span class="math notranslate nohighlight">\(p\)</span> is excluded from shrinkage and left unshifted (<span class="math notranslate nohighlight">\(\delta = 0\)</span>) rather than dividing by a floor. Each <span class="math notranslate nohighlight">\(d_{p,f}\)</span> is shrunk across plates via <code class="docutils literal notranslate"><span class="pre">shrink_amplitude</span></code> (Section 4d), and every outer well receives <span class="math notranslate nohighlight">\(\delta_{w,f} = -\hat d_{p,f} \, s_{p,f}\)</span>.</p>
+<p><strong>Example.</strong> Outer DMSO at <span class="math notranslate nohighlight">\(\{3, 4\}\)</span> (<span class="math notranslate nohighlight">\(n_O=2\)</span>), interior DMSO at <span class="math notranslate nohighlight">\(\{0, 1\}\)</span> (<span class="math notranslate nohighlight">\(n_R=2\)</span>), <span class="math notranslate nohighlight">\(s_p = 1\)</span>: <span class="math notranslate nohighlight">\(d_p = 3.5 - 0.5 = 3.0\)</span>, <span class="math notranslate nohighlight">\(\sigma_p = \sqrt{1/2 + 1/2} = 1.0\)</span>. Four plates with offsets <span class="math notranslate nohighlight">\(1, -1, 0, 0\)</span> and <span class="math notranslate nohighlight">\(\sigma_p = 1\)</span> have <span class="math notranslate nohighlight">\(Q = 2 &lt; K - 1 = 3\)</span>, so <span class="math notranslate nohighlight">\(\hat\tau^2 = 0\)</span> and all four shrink cleanly to the pooled mean <span class="math notranslate nohighlight">\(0.0\)</span>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.corrections.control_columns</span><span class="w"> </span><span class="kn">import</span> <span class="n">plate_offset</span><span class="p">,</span> <span class="n">shrunk_plate_offsets</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">offset</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="n">plate_offset</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">4.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">]))</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">float</span><span class="p">(</span><span class="n">offset</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">error</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="mi">3</span><span class="p">)</span>
-<span class="go">(3.0, 0.929)</span>
+<span class="go">(3.0, 1.0)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">shrunk_plate_offsets</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">)))[:,</span> <span class="mi">0</span><span class="p">]]</span>
-<span class="go">[-0.333, 0.333, 0.0, 0.0]</span>
+<span class="go">[0.0, 0.0, 0.0, 0.0]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">shrunk_plate_offsets</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.8</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mf">0.93</span><span class="p">))[:,</span> <span class="mi">0</span><span class="p">]]</span>
-<span class="go">[3.0, 2.93, 3.07, 3.0]</span>
+<span class="go">[3.0, 3.0, 3.0, 3.0]</span>
 
 </pre></div>
 </div>
-<p>The pccma pipeline matched the outer columns onto the compound wells instead, layout by layout and keeping ranks, which assumes most compounds have no effect; that is an option (<code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code>), not the default.</p>
-<p>Proven in <code class="docutils literal notranslate"><span class="pre">tests/test_corrections.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_control_columns_are_mapped_onto_the_pooled_controls</span></code>, <code class="docutils literal notranslate"><span class="pre">test_control_columns_are_matched_within_each_kind_of_cells</span></code>, <code class="docutils literal notranslate"><span class="pre">test_the_interior_offset_uses_the_shared_controls</span></code>, <code class="docutils literal notranslate"><span class="pre">test_an_interior_offset_of_the_shared_controls_is_removed</span></code>, <code class="docutils literal notranslate"><span class="pre">test_the_interior_offset_is_matched_plate_by_plate</span></code>, <code class="docutils literal notranslate"><span class="pre">test_without_an_offset_the_noise_of_few_interior_controls_is_shrunk</span></code>, <code class="docutils literal notranslate"><span class="pre">test_a_plate_without_enough_interior_controls_is_left_with_a_note</span></code> and <code class="docutils literal notranslate"><span class="pre">test_an_outer_column_can_be_mapped_onto_its_layouts_compounds</span></code>.</p>
 </section>
+</section>
+<hr class="docutils" />
 <section id="cell-count">
 <span id="3-cell-count"></span><h2>3. Cell count<a class="headerlink" href="#cell-count" title="Link to this heading">¶</a></h2>
-<p>The slope of each feature on the log cell count is fitted on the control wells, after centering both within plate, column, control and kind of cells (so only count differences between wells that hold the same control on the same cells count; two donors, or DMSO and a positive control, in one column are kept apart):</p>
+<p><strong>In plain English.</strong> Cell density strongly shapes cell morphology (Snijder et al. 2009; Rezvani et al. 2022), and cell count alone can confound bioactivity benchmarks (Seal et al. 2026). However, in compound wells, low cell count is often a <strong>biological</strong> effect (cytotoxicity or growth inhibition). Therefore, CytoDxRx defaults to <code class="docutils literal notranslate"><span class="pre">cell_count_adjustment:</span> <span class="pre">none</span></code> (test and report only). When enabled, slopes are always learned <strong>only from control wells</strong> (within the same plate, column, control, and cell kind), using Huber-style leverage weights so a single near-empty control well cannot hijack the slope while preserving exact linear slopes on the original predictor scale.</p>
+<p><strong>Derivation.</strong> In plate-scaled units, center log cell counts and features within each <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">column,</span> <span class="pre">control,</span> <span class="pre">kind)</span></code> group:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[\beta_f = \frac{\sum_{w \in C} \tilde z_w\, \tilde y_{w,f}}{\sum_{w \in C} \tilde z_w^2}, \qquad
-\tilde z_w = \log n_w - \overline{\log n}_{p(w),c(w),u(w),k(w)}, \qquad
+\[\tilde z_w = \log n_w - \overline{\log n}_{p(w),c(w),u(w),k(w)}, \qquad
 \tilde y_{w,f} = z_{w,f} - \bar z_{p(w),c(w),u(w),k(w),f}\]</div>
 </div>
-<p>in plate-scaled units.
-The shift of a well is <span class="math notranslate nohighlight">\(\delta_{w,f} = -\beta_f\, g_w\)</span>, where the covariate <span class="math notranslate nohighlight">\(g_w\)</span> depends on the mode chosen in the experiment file:</p>
+<p>With threshold <span class="math notranslate nohighlight">\(\ell = 3 \times 1.4826 \cdot \operatorname{median}_w \lvert \tilde z_w \rvert\)</span>, assign bounded-influence weights <span class="math notranslate nohighlight">\(w_w = \min(1, \ell / \lvert \tilde z_w \rvert)\)</span> (taking <span class="math notranslate nohighlight">\(w_w = 1\)</span> when <span class="math notranslate nohighlight">\(\tilde z_w = 0\)</span> or the MAD is <span class="math notranslate nohighlight">\(0\)</span>), and fit the weighted least-squares slope through the origin:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\beta_f = \frac{\sum_{w \in C} w_w\, \tilde z_w\, \tilde y_{w,f}}{\sum_{w \in C} w_w\, \tilde z_w^2}, \qquad
+\delta_{w,f} = -\beta_f \, g_w\]</div>
+</div>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">cell_count_adjustment</span></code></p></th>
-<th class="head"><p><span class="math notranslate nohighlight">\(g_w\)</span></p></th>
+<th class="head"><p>Covariate <span class="math notranslate nohighlight">\(g_w\)</span></p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">none</span></code> (default)</p></td>
-<td><p>nothing is fitted or applied</p></td>
+<td><p>Nothing is fitted or applied (cell count is tested and reported only).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">observed</span></code></p></td>
-<td><p>compound wells: <span class="math notranslate nohighlight">\(\log n_w\)</span> minus the mean over the compound wells of the same plate and kind, clipped to that group’s 5th and 95th percentiles; control wells: <span class="math notranslate nohighlight">\(\tilde z_w\)</span>, clipped to the 5th and 95th percentiles of their plate</p></td>
+<td><p>Compound wells: <span class="math notranslate nohighlight">\(\log n_w\)</span> centered within <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">kind)</span></code>, clipped to that group’s 5th–95th percentiles <strong>and</strong> bounded by the control wells’ observed centered log-count range (preventing linear extrapolation into extreme cytotoxicity). Control wells: <span class="math notranslate nohighlight">\(\tilde z_w\)</span> clipped to the 5th–95th percentiles of <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">kind)</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">technical</span></code></p></td>
-<td><p>the row-plus-column map of the plate-centered log counts (section 4b) at the well’s position, whatever its own count</p></td>
+<td><p>The row-plus-column map (Section 4b) of log counts centered within <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">kind,</span> <span class="pre">substance)</span></code> evaluated at well <span class="math notranslate nohighlight">\(w\)</span>’s position, ignoring <span class="math notranslate nohighlight">\(w\)</span>’s own compound-induced count.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><strong>Example.</strong> Three controls in one column with log counts 1, 2, 3 and values <span class="math notranslate nohighlight">\(-2, 0, 2\)</span>: <span class="math notranslate nohighlight">\(\tilde z = (-1, 0, 1)\)</span>, <span class="math notranslate nohighlight">\(\tilde y = (-2, 0, 2)\)</span>, so <span class="math notranslate nohighlight">\(\beta = (2 + 0 + 2)/(1 + 0 + 1) = 2\)</span>.
-Three compound wells of one kind with log counts 1, 2, 3 are centered to <span class="math notranslate nohighlight">\(-1, 0, 1\)</span> and clipped to the 5th and 95th percentiles of that plate and kind, <span class="math notranslate nohighlight">\(-0.9\)</span> and <span class="math notranslate nohighlight">\(0.9\)</span> (linear interpolation: <span class="math notranslate nohighlight">\(-1 + 0.05 \times 2\)</span>), so in <code class="docutils literal notranslate"><span class="pre">observed</span></code> mode their shifts are <span class="math notranslate nohighlight">\(-2 \times (-0.9, 0, 0.9) = (1.8, 0, -1.8)\)</span>.</p>
+<p><strong>Example.</strong> Three controls in one column with log counts 1, 2, 3 and values <span class="math notranslate nohighlight">\(-2, 0, 2\)</span>: <span class="math notranslate nohighlight">\(\tilde z = (-1, 0, 1)\)</span>, <span class="math notranslate nohighlight">\(\tilde y = (-2, 0, 2)\)</span>, so <span class="math notranslate nohighlight">\(\beta = 2\)</span>. Compound wells with log counts 1, 2, 3 clip to <span class="math notranslate nohighlight">\([-0.9, 0, 0.9]\)</span>, giving shifts <span class="math notranslate nohighlight">\((1.8, 0, -1.8)\)</span>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.group_statistics</span><span class="w"> </span><span class="kn">import</span> <span class="n">center_within_groups</span><span class="p">,</span> <span class="n">clip_to_group_quantiles</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">log_count</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">one_group</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s2">"plate 1, column 2"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">)</span>
@@ -405,35 +409,28 @@ Three compound wells of one kind with log counts 1, 2, 3 are centered to <span c
 
 </pre></div>
 </div>
-<p>Proven in <code class="docutils literal notranslate"><span class="pre">tests/test_corrections.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_cell_count_slope_and_effect</span></code> (the same example through the correction), and in <code class="docutils literal notranslate"><span class="pre">tests/test_simulation.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_technical_mode_adjusts_by_position_not_by_a_well_s_own_count</span></code>.</p>
 </section>
-<section id="tilt">
-<span id="4-tilt"></span><h2>4. Tilt<a class="headerlink" href="#tilt" title="Link to this heading">¶</a></h2>
+<hr class="docutils" />
+<section id="tilt-shared-spatial-row-plus-column-gradient">
+<span id="4-tilt-shared-spatial-row-plus-column-gradient"></span><h2>4. Tilt (shared spatial row-plus-column gradient)<a class="headerlink" href="#tilt-shared-spatial-row-plus-column-gradient" title="Link to this heading">¶</a></h2>
 <section id="a-compound-profiles">
 <span id="4a-compound-profiles"></span><h3>4a. Compound profiles<a class="headerlink" href="#a-compound-profiles" title="Link to this heading">¶</a></h3>
-<p>Compound wells are centered on their plate, then averaged per compound, row and column, so that each profile <span class="math notranslate nohighlight">\(P_i\)</span> is one compound at one position:</p>
+<p><strong>In plain English.</strong> To estimate a plate-wide spatial gradient without mistaking active compounds for position effects, CytoDxRx centers compound wells within each <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">kind)</span></code> and averages replicates of each compound at the same position (or within each <code class="docutils literal notranslate"><span class="pre">(layout,</span> <span class="pre">well,</span> <span class="pre">kind)</span></code> under <code class="docutils literal notranslate"><span class="pre">layout_well</span></code>).</p>
+<p><strong>Derivation.</strong></p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[P_{i,f} = \operatorname{mean}_{w \in i}\big(z_{w,f} - \bar z_{p(w),f}^{\text{compounds}}\big)\]</div>
+\[P_{i,f} = \operatorname{mean}_{w \in i}\big(z_{w,f} - \bar z_{p(w),k(w),f}^{\text{compounds}}\big)\]</div>
 </div>
 </section>
-<section id="b-the-map">
-<span id="4b-the-map"></span><h3>4b. The map<a class="headerlink" href="#b-the-map" title="Link to this heading">¶</a></h3>
-<p>The map is additive: <span class="math notranslate nohighlight">\(T_f(r, c) = \rho_f(r) + \gamma_f(c) - \kappa_f\)</span>.</p>
+<section id="b-the-additive-map">
+<span id="4b-the-additive-map"></span><h3>4b. The additive map<a class="headerlink" href="#b-the-additive-map" title="Link to this heading">¶</a></h3>
+<p><strong>In plain English.</strong> The spatial pattern is modeled as a row effect plus a column effect, using robust estimators (Tukey 1977 median polish / backfitting, as in Brideau et al. 2003, or winsorized least squares) so strong active hits cannot distort the map. Both the row levels and the column levels are centered around 0 separately so the row component never absorbs an arbitrary column constant.</p>
+<p><strong>Derivation.</strong> <span class="math notranslate nohighlight">\(T_f(r, c) = \rho_f(r) + \gamma_f(c) - \kappa_f\)</span>:</p>
 <ul class="simple">
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">median_backfit</span></code></strong> (default, pccma). Start from the residuals <span class="math notranslate nohighlight">\(P_{i,f} - \operatorname{median}_i P_{i,f}\)</span>, then alternate six times: each row level is the median, over the profiles of that row, of the residual minus its column level; then each column level likewise. <span class="math notranslate nohighlight">\(\kappa_f = 0\)</span>.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">winsorized_least_squares</span></code></strong> (cardiac fibrosis screen). Least squares with one indicator per row and per column (the first column is the reference), then a refit after clipping each residual to its median <span class="math notranslate nohighlight">\(\pm 3 \times 1.4826 \times \text{MAD}\)</span>. <span class="math notranslate nohighlight">\(\kappa_f\)</span> is the mean fitted value, so the map averages to 0 over the profiles.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">median_backfit</span></code></strong> (default): Start from <span class="math notranslate nohighlight">\(P_{i,f} - \operatorname{median}_i P_{i,f}\)</span>, alternate six passes of row medians and column medians, then subtract <span class="math notranslate nohighlight">\(\operatorname{median}_r \rho_f(r)\)</span> from <span class="math notranslate nohighlight">\(\rho_f\)</span> and <span class="math notranslate nohighlight">\(\operatorname{median}_c \gamma_f(c)\)</span> from <span class="math notranslate nohighlight">\(\gamma_f\)</span>, storing their negative sum in <span class="math notranslate nohighlight">\(\kappa_f\)</span> (Tukey 1977).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">winsorized_least_squares</span></code></strong>: Fit OLS row + column indicators, clip residuals to <span class="math notranslate nohighlight">\(\operatorname{median} \pm 3 \times 1.4826 \cdot \text{MAD}\)</span>, refit once, and enforce sum-to-zero centering on present rows and columns.</p></li>
 </ul>
-<p><strong>Example (median backfit).</strong> A 3 × 3 table that is additive (row effects 0, 1, 2 and column effects 0, 1, 2) except for one outlier of <span class="math notranslate nohighlight">\(+10\)</span> at row 3, column 3:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0  1   2
- 1  2   3
- 2  3  14
-</pre></div>
-</div>
-<p>The median of the nine values is 2, so the residuals are <span class="math notranslate nohighlight">\((-2, -1, 0;\ -1, 0, 1;\ 0, 1, 12)\)</span>.
-Pass 1: the row levels are the row medians, <span class="math notranslate nohighlight">\(-1, 0, 1\)</span>; the column levels are the medians of the residuals minus the row levels, <span class="math notranslate nohighlight">\(\operatorname{median}(-1, -1, -1) = -1\)</span>, <span class="math notranslate nohighlight">\(0\)</span> and <span class="math notranslate nohighlight">\(\operatorname{median}(1, 1, 11) = 1\)</span>.
-Pass 2 changes nothing.
-So the map at row 3, column 3 is <span class="math notranslate nohighlight">\(1 + 1 = 2\)</span>: the additive part, without the outlier.</p>
+<p><strong>Example (median backfit).</strong> A <span class="math notranslate nohighlight">\(3 \times 3\)</span> additive table (row effects 0, 1, 2; column effects 0, 1, 2) with one <span class="math notranslate nohighlight">\(+10\)</span> outlier at <span class="math notranslate nohighlight">\((2, 2)\)</span> recovers row and column levels <span class="math notranslate nohighlight">\((-1, 0, 1)\)</span> and predicts <span class="math notranslate nohighlight">\(2.0\)</span> at <span class="math notranslate nohighlight">\((2, 2)\)</span>, ignoring the outlier.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.position_map</span><span class="w"> </span><span class="kn">import</span> <span class="n">backfit_median_map</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">14.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
@@ -447,17 +444,22 @@ So the map at row 3, column 3 is <span class="math notranslate nohighlight">\(1 
 </pre></div>
 </div>
 </section>
-<section id="c-one-amplitude-per-plate-layout">
-<span id="4c-one-amplitude-per-plate-layout"></span><h3>4c. One amplitude per plate layout<a class="headerlink" href="#c-one-amplitude-per-plate-layout" title="Link to this heading">¶</a></h3>
-<p>The amplitude <span class="math notranslate nohighlight">\(a_L\)</span> is the scale at which the map matches layout <span class="math notranslate nohighlight">\(L\)</span>’s profiles.</p>
+<section id="c-leave-one-layout-out-amplitude-per-plate-layout">
+<span id="4c-leave-one-layout-out-amplitude-per-plate-layout"></span><h3>4c. Leave-one-layout-out amplitude per plate layout<a class="headerlink" href="#c-leave-one-layout-out-amplitude-per-plate-layout" title="Link to this heading">¶</a></h3>
+<p><strong>In plain English.</strong> Different plate layouts (or batches) can experience the same spatial pattern at different strengths. To avoid in-sample overfitting bias — where regressing a layout onto a map that already includes that layout produces an amplitude near <span class="math notranslate nohighlight">\(1\)</span> even on pure noise — when at least two layouts are present, CytoDxRx fits each layout <span class="math notranslate nohighlight">\(L\)</span>’s amplitude against the map learned from <strong>all other layouts</strong> (<span class="math notranslate nohighlight">\(T_{-L}\)</span>). With only a single layout, it falls back to the in-sample map and records a note in the plan.</p>
+<p><strong>Derivation.</strong></p>
 <ul class="simple">
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">weighted_median_slope</span></code></strong> (default, pccma): per feature the slope <span class="math notranslate nohighlight">\(b_f = \sum_i P_{i,f} T_{i,f} / \sum_i T_{i,f}^2\)</span>; <span class="math notranslate nohighlight">\(a_L\)</span> is the median of the <span class="math notranslate nohighlight">\(b_f\)</span> weighted by the map energy <span class="math notranslate nohighlight">\(e_f = \sum_i T_{i,f}^2\)</span> (the first slope, in sorted order, whose cumulative weight reaches half the total).</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">least_squares</span></code></strong> (cardiac): <span class="math notranslate nohighlight">\(a_L = \sum_{i,f} P_{i,f} T_{i,f} / \sum_{i,f} T_{i,f}^2\)</span>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">weighted_median_slope</span></code></strong> (default): Per feature, <span class="math notranslate nohighlight">\(b_f = \sum_i P_{i,f} T_{-L,i,f} / \sum_i T_{-L,i,f}^2\)</span> with weight <span class="math notranslate nohighlight">\(e_f = \sum_i T_{-L,i,f}^2\)</span>; <span class="math notranslate nohighlight">\(a^{\text{LOO}}_L\)</span> is the energy-weighted median of <span class="math notranslate nohighlight">\(b_f\)</span> (averaging the two bracketing slopes if cumulative weight hits <span class="math notranslate nohighlight">\(0.5\)</span> exactly).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">least_squares</span></code></strong>: <span class="math notranslate nohighlight">\(a^{\text{LOO}}_L = \sum_{i,f} P_{i,f} T_{-L,i,f} / \sum_{i,f} T_{-L,i,f}^2\)</span>.</p></li>
 </ul>
-<p>Its standard error is the standard deviation of <span class="math notranslate nohighlight">\(a_L\)</span> over 200 bootstrap resamples of the layout’s profiles.</p>
-<p><strong>Example.</strong> Three features whose map values have energies 1, 1 and 4, and profiles that follow the map with slopes 1, 2 and 10.
-Weighted median: the cumulative weights in sorted order are 1, 2, 6; half the total is 3, first reached at the slope 10.
-Least squares: <span class="math notranslate nohighlight">\((1 + 2 + 40)/(1 + 1 + 4) = 43/6 = 7.1667\)</span>.</p>
+<p>Before shrinkage and application, each leave-one-layout-out amplitude and its 200 bootstrap draws are converted into the shared map <span class="math notranslate nohighlight">\(T\)</span>’s units by multiplying by:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[c_L = \frac{\langle T_{-L}, T \rangle}{\langle T, T \rangle}, \qquad
+a_L = c_L \, a^{\text{LOO}}_L, \qquad
+\sigma_L = \lvert c_L \rvert \, \sigma^{\text{LOO}}_L\]</div>
+</div>
+<p>evaluated at layout <span class="math notranslate nohighlight">\(L\)</span>’s profile positions (layouts where <span class="math notranslate nohighlight">\(\langle T, T \rangle = 0\)</span> have undefined scale conversion and are excluded from the shrinkage pool and left uncorrected). Standard errors <span class="math notranslate nohighlight">\(\sigma_L\)</span> use <code class="docutils literal notranslate"><span class="pre">ddof=1</span></code> over the 200 bootstrap resamples.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.position_map</span><span class="w"> </span><span class="kn">import</span> <span class="n">least_squares_slope</span><span class="p">,</span> <span class="n">weighted_median_slope</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">map_values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">profiles</span> <span class="o">=</span> <span class="n">map_values</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">])</span>
@@ -469,23 +471,26 @@ Least squares: <span class="math notranslate nohighlight">\((1 + 2 + 40)/(1 + 1 
 </pre></div>
 </div>
 </section>
-<section id="d-shrinkage">
-<span id="4d-shrinkage"></span><h3>4d. Shrinkage<a class="headerlink" href="#d-shrinkage" title="Link to this heading">¶</a></h3>
-<p>A layout’s amplitude is pulled toward the other layouts by empirical Bayes.
-With the other layouts’ amplitudes <span class="math notranslate nohighlight">\(a_j\)</span> and standard errors <span class="math notranslate nohighlight">\(\sigma_j\)</span>:</p>
+<section id="d-empirical-bayes-shrinkage-dersimonianlaird">
+<span id="4d-empirical-bayes-shrinkage-dersimonianlaird"></span><h3>4d. Empirical Bayes shrinkage (DerSimonian–Laird)<a class="headerlink" href="#d-empirical-bayes-shrinkage-dersimonianlaird" title="Link to this heading">¶</a></h3>
+<p><strong>In plain English.</strong> When a layout’s amplitude (or a plate’s control-to-interior offset) is noisy, empirical Bayes borrows strength across all <span class="math notranslate nohighlight">\(K\)</span> layouts (or plates) by pulling noisy estimates toward the pooled average while trusting precise estimates.</p>
+<p><strong>Derivation.</strong> Using the DerSimonian &amp; Laird (1986) random-effects moment estimator (Viechtbauer 2005) across all <span class="math notranslate nohighlight">\(K \ge 3\)</span> units with estimates <span class="math notranslate nohighlight">\(a_i\)</span> and standard errors <span class="math notranslate nohighlight">\(\sigma_i &gt; 0\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[\tau^2 = \max\!\big(0,\ \operatorname{var}(a_j) - \overline{\sigma_j^2}\big), \qquad
-\mu = \frac{\sum_j a_j / (\sigma_j^2 + \tau^2)}{\sum_j 1 / (\sigma_j^2 + \tau^2)}, \qquad
-\hat a_L = \mu + \frac{\tau^2}{\tau^2 + \sigma_L^2}\,(a_L - \mu)\]</div>
+\[w_i = \frac{1}{\sigma_i^2}, \qquad
+\bar a_w = \frac{\sum w_i a_i}{\sum w_i}, \qquad
+Q = \sum_{i=1}^{K} w_i (a_i - \bar a_w)^2, \qquad
+\tau^2 = \max\!\left(0,\ \frac{Q - (K - 1)}{\sum w_i - \sum w_i^2 / \sum w_i}\right)\]</div>
 </div>
-<p>The weight lies between 0 and 1, so <span class="math notranslate nohighlight">\(\hat a_L\)</span> lies between <span class="math notranslate nohighlight">\(a_L\)</span> and <span class="math notranslate nohighlight">\(\mu\)</span> (a property test checks this for random inputs).
-With fewer than two other layouts, <span class="math notranslate nohighlight">\(\hat a_L = a_L\)</span>.</p>
-<p><strong>Example.</strong> Others 1.0 and 2.0 with standard errors 0.1: <span class="math notranslate nohighlight">\(\operatorname{var} = 0.5\)</span>, <span class="math notranslate nohighlight">\(\overline{\sigma^2} = 0.01\)</span>, <span class="math notranslate nohighlight">\(\tau^2 = 0.49\)</span>, equal weights so <span class="math notranslate nohighlight">\(\mu = 1.5\)</span>.
-Own 3.0 with standard error 0.7: weight <span class="math notranslate nohighlight">\(0.49 / (0.49 + 0.49) = 0.5\)</span>, so <span class="math notranslate nohighlight">\(\hat a = 1.5 + 0.5 \times 1.5 = 2.25\)</span>.</p>
+<p>With random-effects pooled mean <span class="math notranslate nohighlight">\(\mu = \frac{\sum a_i / (\sigma_i^2 + \tau^2)}{\sum 1 / (\sigma_i^2 + \tau^2)}\)</span>, the empirical Bayes posterior mean (Morris 1983) is:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\hat a_L = \mu + \frac{\tau^2}{\tau^2 + \sigma_L^2}\,(a_L - \mu)\]</div>
+</div>
+<p>The shrinkage weight lies in <span class="math notranslate nohighlight">\([0, 1]\)</span>, so <span class="math notranslate nohighlight">\(\hat a_L\)</span> always lies between <span class="math notranslate nohighlight">\(a_L\)</span> and <span class="math notranslate nohighlight">\(\mu\)</span> (verified by property test). When <span class="math notranslate nohighlight">\(K &lt; 3\)</span> or <span class="math notranslate nohighlight">\(\sigma_L = 0\)</span>, <span class="math notranslate nohighlight">\(\hat a_L = a_L\)</span>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.position_map</span><span class="w"> </span><span class="kn">import</span> <span class="n">shrink_amplitude</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">shrink_amplitude</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="s2">"b"</span><span class="p">:</span> <span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="s2">"c"</span><span class="p">:</span> <span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">)},</span> <span class="s2">"c"</span><span class="p">)</span>
-<span class="go">2.25</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">shrink_amplitude</span><span class="p">({</span><span class="s2">"a"</span><span class="p">:</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="s2">"b"</span><span class="p">:</span> <span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="s2">"c"</span><span class="p">:</span> <span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">)},</span> <span class="s2">"c"</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span>
+<span class="go">2.4167</span>
 
 </pre></div>
 </div>
@@ -496,20 +501,19 @@ Own 3.0 with standard error 0.7: weight <span class="math notranslate nohighligh
 <div class="math notranslate nohighlight">
 \[\delta_{w,f} = -\hat a_{L(w)} \, T_f\big(r(w), c(w)\big) \cdot s_{p(w),f}\]</div>
 </div>
-<p>With the default <code class="docutils literal notranslate"><span class="pre">control_effect</span> <span class="pre">=</span> <span class="pre">row_only</span></code>, a well outside the compound columns (a control column) gets only the row part, <span class="math notranslate nohighlight">\(T_f = \rho_f(r) - \kappa_f\)</span>, because no compound sits there to estimate its column level.</p>
-<p>Proven in <code class="docutils literal notranslate"><span class="pre">tests/test_simulation.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_the_tilt_fit_recovers_the_planted_tilt</span></code> and <code class="docutils literal notranslate"><span class="pre">test_after_the_corrections_the_tilt_is_no_longer_found</span></code>.</p>
+<p>With the default <code class="docutils literal notranslate"><span class="pre">control_effect</span> <span class="pre">=</span> <span class="pre">row_only</span></code>, wells outside the compound columns (control-only columns) receive only the centered row component <span class="math notranslate nohighlight">\(\rho_f(r)\)</span> (no column offset leaks into outer control columns).</p>
 </section>
 </section>
+<hr class="docutils" />
 <section id="detection-permutation-tests">
 <span id="5-detection-permutation-tests"></span><h2>5. Detection: permutation tests<a class="headerlink" href="#detection-permutation-tests" title="Link to this heading">¶</a></h2>
-<p>Each correction is proposed only if its test finds the artifact.
-A test compares a statistic <span class="math notranslate nohighlight">\(S\)</span> with the same statistic after <span class="math notranslate nohighlight">\(B = 199\)</span> shuffles that break the artifact but keep everything else:</p>
+<p><strong>In plain English.</strong> By default, CytoDxRx proposes a correction only when its permutation test finds the artifact (though callers can explicitly override this via <code class="docutils literal notranslate"><span class="pre">discover</span> <span class="pre">--include</span></code> for an identifiable artifact or a custom <code class="docutils literal notranslate"><span class="pre">apply_when</span></code> in <code class="docutils literal notranslate"><span class="pre">run_corrections</span></code>). For each test, we shuffle the labels that create the artifact <span class="math notranslate nohighlight">\(B = 999\)</span> times (keeping plate, control, and cell-kind structure intact) and ask how often pure chance produces a pattern as strong as the real data.</p>
+<p><strong>Derivation.</strong> Using the exact Monte Carlo permutation p-value of Phipson &amp; Smyth (2010):</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[p = \frac{1 + \#\{b : S_b \ge S\}}{1 + B}\]</div>
+\[p = \frac{1 + \#\{b : S_b \ge S_{\text{obs}} - \epsilon\}}{1 + B}\]</div>
 </div>
-<p>The artifact is found when <span class="math notranslate nohighlight">\(p &lt; 0.01\)</span>.
-With 199 shuffles the smallest possible <span class="math notranslate nohighlight">\(p\)</span> is <span class="math notranslate nohighlight">\(1/200 = 0.005\)</span>.</p>
+<p>where <span class="math notranslate nohighlight">\(\epsilon = 10^{-12} \max(1, \lvert S_{\text{obs}} \rvert)\)</span> guards floating-point ties. With <span class="math notranslate nohighlight">\(B = 999\)</span> shuffles (Marriott 1979; Jöckel 1986), p-value resolution is <span class="math notranslate nohighlight">\(0.001\)</span>, avoiding the Monte Carlo power loss of smaller <span class="math notranslate nohighlight">\(B\)</span> at <span class="math notranslate nohighlight">\(\alpha = 0.01\)</span>. An artifact is found when <span class="math notranslate nohighlight">\(p \le 0.01\)</span>.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -519,29 +523,25 @@ With 199 shuffles the smallest possible <span class="math notranslate nohighligh
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>control-column offset</p></td>
-<td><p>mean over features of the share of within-plate variance of the controls that lies between control columns</p></td>
-<td><p>columns, within each plate and kind of cells</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code></p></td>
+<td><p>Mean over features of within-block variance share explained by control column (standardized within blocks)</p></td>
+<td><p>Column labels within each <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">control,</span> <span class="pre">kind)</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>control-to-interior offset</p></td>
-<td><p>the same share between the outer columns and their interior reference (the same control on the same kind of cells)</p></td>
-<td><p>the two labels, within each plate, control and kind (within each layout with <code class="docutils literal notranslate"><span class="pre">reference:</span> <span class="pre">compounds</span></code>)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code></p></td>
+<td><p>Same variance share between outer control columns and interior controls</p></td>
+<td><p>Outer/interior labels within each <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">control,</span> <span class="pre">kind)</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>cell count</p></td>
-<td><p>mean over features of the squared correlation <span class="math notranslate nohighlight">\((\sum \tilde z \tilde y)^2 / (\sum \tilde z^2 \sum \tilde y^2)\)</span></p></td>
-<td><p>counts, within each plate, column and kind</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cell_count</span></code></p></td>
+<td><p>Mean over features of squared correlation <span class="math notranslate nohighlight">\((\sum \tilde z \tilde y)^2 / (\sum \tilde z^2 \sum \tilde y^2)\)</span></p></td>
+<td><p>Log cell counts within each <code class="docutils literal notranslate"><span class="pre">(plate,</span> <span class="pre">column,</span> <span class="pre">control,</span> <span class="pre">kind)</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>tilt</p></td>
-<td><p>correlation between each held-out layout’s profiles and the row-plus-column means of the other layouts, <span class="math notranslate nohighlight">\(\sum \hat P P / \sqrt{\sum \hat P^2 \sum P^2}\)</span></p></td>
-<td><p>positions within every layout at once, rebuilding every prediction</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tilt</span></code></p></td>
+<td><p>Leave-one-layout-out Pearson correlation between held-out compound profiles (equal RMS per feature) and row+column means of other layouts (excluding overlapping compounds)</p></td>
+<td><p>Positions within each <code class="docutils literal notranslate"><span class="pre">(layout,</span> <span class="pre">kind)</span></code> stratum at once, rebuilding all predictions</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>For the tilt, every feature counts equally: after centering each layout, each feature of the compound profiles is divided by its root mean square, so that a few features with a large spread cannot carry the pooled statistic (in plate-scaled units, 10 of 2,227 features of the cardiac fibrosis screen held 61% of it, and its tilt was missed). The profiles are formed within each layout (one per layout, well and kind of cells, so two kinds in one well are never averaged), and a held-out layout is predicted only from training profiles of other compounds, so a compound placed in the same row in two layouts cannot predict itself. Compounds are matched by identifier: by the part that the tilt’s <code class="docutils literal notranslate"><span class="pre">compound_pattern</span></code> captures when one is given (so batches of one compound count as one), and otherwise by the exact identifier, in which case two batches of one compound under different identifiers can still predict each other. The null shuffles the positions of every layout at once and rebuilds every prediction: with two layouts each predicts the other, and shuffling each fold on its own made the null too narrow (about 11% of noise-only cases below 0.05 instead of 5%). Proven in <code class="docutils literal notranslate"><span class="pre">tests/test_held_out_position.py</span></code>.</p>
-<p>The between-group share, within one block centered on its mean, is <span class="math notranslate nohighlight">\(\sum_g n_g \bar y_g^2 / \sum_w y_w^2\)</span>: 0 when the groups have the same mean, 1 when each group is constant.</p>
-<p><strong>Example.</strong> Null statistics 1, 2, 3, 4 and an observed 3: two are at least as large, so <span class="math notranslate nohighlight">\(p = (1 + 2)/(1 + 4) = 0.6\)</span>.
-Groups <span class="math notranslate nohighlight">\((0, 0)\)</span> and <span class="math notranslate nohighlight">\((4, 4)\)</span>: after centering <span class="math notranslate nohighlight">\((-2, -2, 2, 2)\)</span>, the between-group share is <span class="math notranslate nohighlight">\((2 \times 4 + 2 \times 4) / 16 = 1\)</span>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.permutation_tests</span><span class="w"> </span><span class="kn">import</span> <span class="n">between_group_share_test</span><span class="p">,</span> <span class="n">permutation_evidence</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">permutation_evidence</span><span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]),</span> <span class="s2">"example"</span><span class="p">)</span><span class="o">.</span><span class="n">p_value</span>
 <span class="go">0.6</span>
@@ -557,23 +557,22 @@ Groups <span class="math notranslate nohighlight">\((0, 0)\)</span> and <span cl
 
 </pre></div>
 </div>
-<p>Calibration is proven in <code class="docutils literal notranslate"><span class="pre">tests/test_simulation.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_false_findings_stay_near_the_significance_level</span></code> (15 experiments without artifacts, at most 2 false findings in 60 tests) and <code class="docutils literal notranslate"><span class="pre">test_a_planted_artifact_is_found</span></code>.</p>
 </section>
+<hr class="docutils" />
 <section id="identifiability-what-may-be-corrected">
 <span id="6-identifiability-what-may-be-corrected"></span><h2>6. Identifiability: what may be corrected<a class="headerlink" href="#identifiability-what-may-be-corrected" title="Link to this heading">¶</a></h2>
-<p>An artifact compares groups of positions, for example the rows.
-Two groups are <strong>linked by design</strong> when the same control or compound, on the same kind of cells, sits in both; they are <strong>linked under an assumption</strong> when both hold compounds on the same kind of cells and which compound sits where changes between plate layouts.
-An artifact is <em>by design</em> if the links by design connect all of its groups, <em>under an assumption</em> if the links do once placement links are added, and <em>not identifiable</em> otherwise; it is then never corrected.</p>
-<p><strong>Example.</strong> A 4 × 6 plate, controls in columns 2 and 6, one compound per other well, one plate layout.
-Rows are linked by design (the control sits in every row), so the row effect is correctable.
-Columns 1, 3, 4 and 5 hold only compounds that never move, so they cannot be linked to anything: the column effect is not identifiable.
-With a second layout that places other compounds, columns 1, 3, 4 and 5 become linked under an assumption, but still not to the control columns.</p>
-<p>Proven in <code class="docutils literal notranslate"><span class="pre">tests/test_position_effect_identifiability.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_one_layout_ties_every_compound_to_its_position</span></code>, <code class="docutils literal notranslate"><span class="pre">test_compounds_that_move_between_layouts_allow_their_columns</span></code>, and the property test <code class="docutils literal notranslate"><span class="pre">test_adding_controls_of_a_kind_already_present_never_lowers_a_grade</span></code>.</p>
+<p><strong>In plain English.</strong> A technical artifact can only be separated from biology if the plate design compares the same biology across different positions (by design), or places different compounds at different positions across multiple layouts (under the assumption that compounds are placed independently of position). If a position effect is completely confounded with biology (for instance, a single layout where every compound sits in one fixed well), CytoDxRx grades it <code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code> and refuses to approve it.</p>
+<p><strong>Derivation.</strong> Two position groups are <em>linked by design</em> if the same control or compound on the same cell kind sits in both; they are <em>linked under an assumption</em> if both hold compounds of the same kind whose identities change across layouts. An artifact is <code class="docutils literal notranslate"><span class="pre">by_design</span></code> if design links connect all its groups, <code class="docutils literal notranslate"><span class="pre">under_assumption</span></code> if adding placement links connects them, and <code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code> otherwise.</p>
 </section>
+<hr class="docutils" />
 <section id="apply-wells-and-single-cells">
 <span id="7-apply-wells-and-single-cells"></span><h2>7. Apply: wells and single cells<a class="headerlink" href="#apply-wells-and-single-cells" title="Link to this heading">¶</a></h2>
-<p>The approved shifts are summed and added by plate and well: <span class="math notranslate nohighlight">\(x'_{\text{cell},f} = x_{\text{cell},f} + \sum_{\text{approved}} \delta_{w(\text{cell}),f}\)</span>.
-Because the shift is the same for every cell of a well, <span class="math notranslate nohighlight">\(\operatorname{median}(x + \delta) = \operatorname{median}(x) + \delta\)</span>: the median of a well’s corrected cells equals its corrected well profile.</p>
+<p>Approved shifts are summed and added by <code class="docutils literal notranslate"><span class="pre">(Metadata_Plate,</span> <span class="pre">Metadata_Well)</span></code>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[x'_{\text{cell},f} = x_{\text{cell},f} + \sum_{\text{approved}} \delta_{w(\text{cell}),f}\]</div>
+</div>
+<p>Because every cell in a well gets the same constant shift, <span class="math notranslate nohighlight">\(\operatorname{median}(x + \delta) = \operatorname{median}(x) + \delta\)</span>: the median of a well’s corrected cells equals its corrected well profile.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cells</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">9.0</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">shift</span> <span class="o">=</span> <span class="mf">2.5</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">cells</span> <span class="o">+</span> <span class="n">shift</span><span class="p">))</span> <span class="o">==</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span> <span class="o">+</span> <span class="n">shift</span><span class="p">)</span>
@@ -581,12 +580,28 @@ Because the shift is the same for every cell of a well, <span class="math notran
 
 </pre></div>
 </div>
-<p>Proven for random cells and shifts in <code class="docutils literal notranslate"><span class="pre">tests/test_correction_table.py</span></code>: <code class="docutils literal notranslate"><span class="pre">test_the_median_of_corrected_cells_is_the_corrected_well</span></code>.</p>
 </section>
-<section id="agreement-with-earlier-analyses">
-<span id="8-agreement-with-earlier-analyses"></span><h2>8. Agreement with earlier analyses<a class="headerlink" href="#agreement-with-earlier-analyses" title="Link to this heading">¶</a></h2>
-<p>On the same per-plate well profiles, CytoDxRx reproduces the correction tables of the pccma neuroblastoma pipeline (CHP-134 and SK-N-AS; largest relative difference <span class="math notranslate nohighlight">\(6 \times 10^{-8}\)</span>, the float32 precision of the stored tables, and identical layout amplitudes and standard errors), and the tilt of the cardiac fibrosis screen (amplitudes to six decimals).
-These tests need the original data: <code class="docutils literal notranslate"><span class="pre">tests/test_equivalence_pccma.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_equivalence_cardiac.py</span></code>.</p>
+<hr class="docutils" />
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Bolstad, B. M., Irizarry, R. A., Åstrand, M., &amp; Speed, T. P. (2003).</strong> A comparison of normalization methods for high density oligonucleotide array data based on variance and bias. <em>Bioinformatics</em>, 19(2), 185–193. https://doi.org/10.1093/bioinformatics/19.2.185</p></li>
+<li><p><strong>Brideau, C., Gunter, B., Pikounis, B., &amp; Liaw, A. (2003).</strong> Improved statistical methods for hit selection in high-throughput screening. <em>Journal of Biomolecular Screening</em>, 8(6), 634–647. https://doi.org/10.1177/1087057103258285</p></li>
+<li><p><strong>DerSimonian, R., &amp; Laird, N. (1986).</strong> Meta-analysis in clinical trials. <em>Controlled Clinical Trials</em>, 7(3), 177–188. https://doi.org/10.1016/0197-2456(86)90046-2</p></li>
+<li><p><strong>Jöckel, K.-H. (1986).</strong> Finite sample properties and asymptotic efficiency of Monte Carlo tests. <em>The Annals of Statistics</em>, 14(1), 336–347. https://doi.org/10.1214/aos/1176349860</p></li>
+<li><p><strong>Lundholt, B. K., Scudder, K. M., &amp; Pagliaro, L. (2003).</strong> A simple technique for reducing edge effect in cell-based assays. <em>Journal of Biomolecular Screening</em>, 8(5), 566–570. https://doi.org/10.1177/1087057103256465</p></li>
+<li><p><strong>Malo, N., Hanley, J. A., Cerquozzi, S., Pelletier, J., &amp; Nadon, R. (2006).</strong> Statistical practice in high-throughput screening data analysis. <em>Nature Biotechnology</em>, 24(2), 167–175. https://doi.org/10.1038/nbt1186</p></li>
+<li><p><strong>Marriott, F. H. C. (1979).</strong> Barnard’s Monte Carlo tests: how many simulations? <em>Applied Statistics</em>, 28(1), 75–77. https://doi.org/10.2307/2346816</p></li>
+<li><p><strong>Morris, C. N. (1983).</strong> Parametric empirical Bayes inference: theory and applications. <em>Journal of the American Statistical Association</em>, 78(381), 47–55. https://doi.org/10.1080/01621459.1983.10477920</p></li>
+<li><p><strong>Mpindi, J.-P., et al. (2015).</strong> Impact of normalization methods on high-throughput screening data with high hit rates and drug testing with dose–response data. <em>Bioinformatics</em>, 31(23), 3815–3821. https://doi.org/10.1093/bioinformatics/btv455</p></li>
+<li><p><strong>Phipson, B., &amp; Smyth, G. K. (2010).</strong> Permutation P-values should never be zero: calculating exact P-values when permutations are randomly drawn. <em>Statistical Applications in Genetics and Molecular Biology</em>, 9(1), Article 39. https://doi.org/10.2202/1544-6115.1585</p></li>
+<li><p><strong>Rezvani, A., Bigverdi, M., &amp; Rohban, M. H. (2022).</strong> Image-based cell profiling enhancement via data cleaning methods. <em>PLOS ONE</em>, 17(5), e0267280. https://doi.org/10.1371/journal.pone.0267280</p></li>
+<li><p><strong>Rousseeuw, P. J., &amp; Croux, C. (1993).</strong> Alternatives to the median absolute deviation. <em>Journal of the American Statistical Association</em>, 88(424), 1273–1283. https://doi.org/10.1080/01621459.1993.10476408</p></li>
+<li><p><strong>Seal, S., et al. (2026).</strong> Counting cells can accurately predict small-molecule bioactivity benchmarks. <em>Nature Communications</em>, 17(1), 2436. https://doi.org/10.1038/s41467-026-68725-5</p></li>
+<li><p><strong>Snijder, B., et al. (2009).</strong> Population context determines cell-to-cell variability in endocytosis and virus infection. <em>Nature</em>, 461(7263), 520–523. https://doi.org/10.1038/nature08282</p></li>
+<li><p><strong>Tukey, J. W. (1977).</strong> <em>Exploratory Data Analysis</em>. Addison-Wesley.</p></li>
+<li><p><strong>Viechtbauer, W. (2005).</strong> Bias and efficiency of meta-analytic variance estimators in the random-effects model. <em>Journal of Educational and Behavioral Statistics</em>, 30(3), 261–293. https://doi.org/10.3102/10769986030003261</p></li>
+</ul>
 </section>
 </section>
 
@@ -619,7 +634,7 @@ These tests need the original data: <code class="docutils literal notranslate"><
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -647,21 +662,25 @@ These tests need the original data: <code class="docutils literal notranslate"><
             <ul>
 <li><a class="reference internal" href="#">The statistics of CytoDxRx</a><ul>
 <li><a class="reference internal" href="#notation">Notation</a></li>
-<li><a class="reference internal" href="#plate-scaling-the-units-of-the-cell-count-and-tilt-corrections">1. Plate scaling: the units of the cell-count and tilt corrections</a></li>
-<li><a class="reference internal" href="#rank-preserving-matching-the-two-control-column-corrections">2. Rank-preserving matching: the two control-column corrections</a></li>
+<li><a class="reference internal" href="#plate-scaling-common-units-for-cell-count-and-tilt-fitting">1. Plate scaling: common units for cell-count and tilt fitting</a></li>
+<li><a class="reference internal" href="#control-column-and-control-to-interior-offsets">2. Control-column and control-to-interior offsets</a><ul>
+<li><a class="reference internal" href="#a-control-column-offset-rank-averaged-quantile-alignment">2a. Control-column offset (rank-averaged quantile alignment)</a></li>
+<li><a class="reference internal" href="#b-control-to-interior-offset-empirical-bayes-across-plates">2b. Control-to-interior offset (empirical Bayes across plates)</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#cell-count">3. Cell count</a></li>
-<li><a class="reference internal" href="#tilt">4. Tilt</a><ul>
+<li><a class="reference internal" href="#tilt-shared-spatial-row-plus-column-gradient">4. Tilt (shared spatial row-plus-column gradient)</a><ul>
 <li><a class="reference internal" href="#a-compound-profiles">4a. Compound profiles</a></li>
-<li><a class="reference internal" href="#b-the-map">4b. The map</a></li>
-<li><a class="reference internal" href="#c-one-amplitude-per-plate-layout">4c. One amplitude per plate layout</a></li>
-<li><a class="reference internal" href="#d-shrinkage">4d. Shrinkage</a></li>
+<li><a class="reference internal" href="#b-the-additive-map">4b. The additive map</a></li>
+<li><a class="reference internal" href="#c-leave-one-layout-out-amplitude-per-plate-layout">4c. Leave-one-layout-out amplitude per plate layout</a></li>
+<li><a class="reference internal" href="#d-empirical-bayes-shrinkage-dersimonianlaird">4d. Empirical Bayes shrinkage (DerSimonian–Laird)</a></li>
 <li><a class="reference internal" href="#e-the-shift">4e. The shift</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#detection-permutation-tests">5. Detection: permutation tests</a></li>
 <li><a class="reference internal" href="#identifiability-what-may-be-corrected">6. Identifiability: what may be corrected</a></li>
 <li><a class="reference internal" href="#apply-wells-and-single-cells">7. Apply: wells and single cells</a></li>
-<li><a class="reference internal" href="#agreement-with-earlier-analyses">8. Agreement with earlier analyses</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
 </ul>
 </li>
 </ul>
@@ -673,7 +692,7 @@ These tests need the original data: <code class="docutils literal notranslate"><
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="_static/documentation_options.js?v=779b1543"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

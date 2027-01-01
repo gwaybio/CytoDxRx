@@ -220,6 +220,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="glossary.html">Glossary</a></li>
@@ -271,7 +272,7 @@ CytoDxRx requires these inputs rather than processing raw data itself.</p>
 <section id="well-level-profiles">
 <h3>Well-level profiles<a class="headerlink" href="#well-level-profiles" title="Link to this heading">¶</a></h3>
 <p>One table of well-level profiles, with one row per well per plate, un-normalized, after cell quality control.
-The table can be split into one file per plate or pooled into one file, as Parquet or CSV.</p>
+The table can be split into one file per plate or pooled into one file, as Parquet (<code class="docutils literal notranslate"><span class="pre">.parquet</span></code>) or CSV (<code class="docutils literal notranslate"><span class="pre">.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">.csv.gz</span></code>).</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -308,6 +309,8 @@ A solvent column is optional.
 The column names are parameters.
 A platemap may also have a role column that sets each well’s role explicitly.
 In CSV files only a blank cell is missing: text such as <code class="docutils literal notranslate"><span class="pre">NA</span></code> is read as a value.
+Platemap names in the barcode table may omit the <code class="docutils literal notranslate"><span class="pre">.csv</span></code> extension.
+<code class="docutils literal notranslate"><span class="pre">control_values</span></code> uses exact, case-sensitive matching (so <code class="docutils literal notranslate"><span class="pre">DMSO</span></code> does not match <code class="docutils literal notranslate"><span class="pre">dmso</span></code>).
 Plate names are used as given, so they must match the profiles exactly.</p>
 </section>
 <section id="plate-format">
@@ -386,8 +389,9 @@ Platemaps that contradict themselves, for example a control well with a compound
 <section id="outputs">
 <h2>Outputs<a class="headerlink" href="#outputs" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p><strong>Correction tables</strong>, keyed on plate and well: a shift per well and feature, and a scale per plate.</p></li>
-<li><p><strong>Corrected profiles</strong>, in the original units.</p></li>
+<li><p><strong>Correction tables</strong> (<code class="docutils literal notranslate"><span class="pre">.parquet</span></code>), keyed on plate and well: one shift per well and feature, in original units.</p></li>
+<li><p><strong>Corrected profiles</strong>, in the original units.
+<code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">apply</span></code> writes a <code class="docutils literal notranslate"><span class="pre">&lt;output&gt;.provenance.json</span></code> sidecar alongside the output (recording the plan checksum, <code class="docutils literal notranslate"><span class="pre">run_id</span></code>, and applied tables); the Python API returns the provenance record so callers can write it with <code class="docutils literal notranslate"><span class="pre">write_provenance</span></code> or <code class="docutils literal notranslate"><span class="pre">publish_with_provenance</span></code>.</p></li>
 <li><p><strong>The correction plan file</strong>, which records what was found and what a person approved.</p></li>
 <li><p><strong>A report</strong> for the person who reviews the correction plan.</p></li>
 </ul>
@@ -423,7 +427,7 @@ Platemaps that contradict themselves, for example a control well with a compound
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -471,7 +475,7 @@ Platemaps that contradict themselves, for example a control well with a compound
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="_static/documentation_options.js?v=779b1543"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

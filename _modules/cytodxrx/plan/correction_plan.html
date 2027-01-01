@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
@@ -278,6 +279,7 @@
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
@@ -288,10 +290,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">CORRECTION_ORDER</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.position_effect_identifiability</span><span class="w"> </span><span class="kn">import</span> <span class="n">Identifiability</span>
 
-<span class="n">FORMAT_VERSION</span> <span class="o">=</span> <span class="mi">2</span>
-<span class="sd">"""The version that is written; version 1, a plan without ``run_id``, is still read."""</span>
-<span class="n">SUPPORTED_VERSIONS</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">FORMAT_VERSION</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="sd">"""The version that is written; versions 1 and 2 are still read."""</span>
+<span class="n">SUPPORTED_VERSIONS</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
 <span class="n">_RUN_ID_SINCE</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">_INTEGRITY_SINCE</span> <span class="o">=</span> <span class="mi">3</span>
 <span class="n">STATUSES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"proposed"</span><span class="p">,</span> <span class="s2">"approved"</span><span class="p">,</span> <span class="s2">"rejected"</span><span class="p">)</span>
 <span class="n">GRADES</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">grade</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">grade</span> <span class="ow">in</span> <span class="n">Identifiability</span><span class="p">)</span>
 
@@ -301,9 +304,12 @@
     <span class="s2">"run_id"</span><span class="p">,</span>
     <span class="s2">"experiment_file"</span><span class="p">,</span>
     <span class="s2">"experiment"</span><span class="p">,</span>
+    <span class="s2">"input_fingerprint"</span><span class="p">,</span>
     <span class="s2">"decision_rules"</span><span class="p">,</span>
     <span class="s2">"entries"</span><span class="p">,</span>
+    <span class="s2">"plan_integrity_sha256"</span><span class="p">,</span>
 <span class="p">}</span>
+<span class="n">_V3_PLAN_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"input_fingerprint"</span><span class="p">,</span> <span class="s2">"plan_integrity_sha256"</span><span class="p">}</span>
 <span class="n">_EXPERIMENT_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"plate_format"</span><span class="p">,</span> <span class="s2">"plates"</span><span class="p">,</span> <span class="s2">"wells"</span><span class="p">,</span> <span class="s2">"features"</span><span class="p">}</span>
 <span class="n">_ENTRY_KEYS</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"technical_artifact"</span><span class="p">,</span>
@@ -311,11 +317,13 @@
     <span class="s2">"found"</span><span class="p">,</span>
     <span class="s2">"identifiability"</span><span class="p">,</span>
     <span class="s2">"assumptions"</span><span class="p">,</span>
+    <span class="s2">"acknowledged_assumptions"</span><span class="p">,</span>
     <span class="s2">"applied_before"</span><span class="p">,</span>
     <span class="s2">"evidence"</span><span class="p">,</span>
     <span class="s2">"correction_table"</span><span class="p">,</span>
     <span class="s2">"notes"</span><span class="p">,</span>
 <span class="p">}</span>
+<span class="n">_V3_ENTRY_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"acknowledged_assumptions"</span><span class="p">}</span>
 <span class="n">_EVIDENCE_KEYS</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"statistic"</span><span class="p">,</span>
     <span class="s2">"null_mean"</span><span class="p">,</span>
@@ -362,6 +370,9 @@
 <span class="sd">        None when the artifact could not be fitted.</span>
 <span class="sd">    notes : list of str</span>
 <span class="sd">        What a person should know.</span>
+<span class="sd">    acknowledged_assumptions : bool, optional</span>
+<span class="sd">        Whether the reviewer confirmed ``assumptions`` for an</span>
+<span class="sd">        ``under_assumption`` entry (required for approval in version 3 plans).</span>
 <span class="sd">    """</span>
 
     <span class="n">technical_artifact</span><span class="p">:</span> <span class="nb">str</span>
@@ -372,7 +383,8 @@
     <span class="n">applied_before</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
     <span class="n">evidence</span><span class="p">:</span> <span class="nb">dict</span>
     <span class="n">correction_table</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span>
-    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
+    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">acknowledged_assumptions</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span></div>
 
 
 
@@ -397,6 +409,13 @@
 <span class="sd">    run_id : str or None</span>
 <span class="sd">        The discover run that wrote the plan, its tables and its report; None</span>
 <span class="sd">        for a version 1 plan, which has none.</span>
+<span class="sd">    input_fingerprint : dict or None</span>
+<span class="sd">        SHA-256 digests of the experiment file, barcode table, platemaps and</span>
+<span class="sd">        profile files read by discover; None for version 1 and 2 plans.</span>
+<span class="sd">    plan_integrity_sha256 : str or None</span>
+<span class="sd">        SHA-256 digest of the plan excluding ``plan_integrity_sha256``,</span>
+<span class="sd">        ``status`` and ``acknowledged_assumptions``; None for version 1 and 2</span>
+<span class="sd">        plans.</span>
 <span class="sd">    """</span>
 
     <span class="n">software_version</span><span class="p">:</span> <span class="nb">str</span>
@@ -405,6 +424,8 @@
     <span class="n">decision_rules</span><span class="p">:</span> <span class="nb">dict</span>
     <span class="n">entries</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">PlanEntry</span><span class="p">]</span>
     <span class="n">run_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">input_fingerprint</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">plan_integrity_sha256</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="CorrectionPlan.approved">
 <a class="viewcode-back" href="../../../python-api.html#cytodxrx.plan.correction_plan.CorrectionPlan.approved">[docs]</a>
@@ -421,9 +442,92 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_v3</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">CorrectionPlan</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether a plan uses version 3 integrity and acknowledgement rules."""</span>
+    <span class="k">return</span> <span class="n">plan</span><span class="o">.</span><span class="n">input_fingerprint</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">plan</span><span class="o">.</span><span class="n">plan_integrity_sha256</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+
+
+<div class="viewcode-block" id="plan_integrity_hash">
+<a class="viewcode-back" href="../../../python-api.html#cytodxrx.plan.correction_plan.plan_integrity_hash">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plan_integrity_hash</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">CorrectionPlan</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the SHA-256 digest of a plan's non-review fields.</span>
+
+<span class="sd">    Covers everything in the plan except ``plan_integrity_sha256`` and each</span>
+<span class="sd">    entry's ``status`` and ``acknowledged_assumptions``, so a reviewer may edit</span>
+<span class="sd">    only their approval decisions.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    plan : CorrectionPlan</span>
+<span class="sd">        The plan.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    str</span>
+<span class="sd">        The hex SHA-256 digest.</span>
+<span class="sd">    """</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"cytodxrx_plan"</span><span class="p">:</span> <span class="n">FORMAT_VERSION</span><span class="p">,</span>
+        <span class="s2">"software_version"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">software_version</span><span class="p">,</span>
+        <span class="s2">"run_id"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span><span class="p">,</span>
+        <span class="s2">"experiment_file"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">experiment_file</span><span class="p">,</span>
+        <span class="s2">"experiment"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">,</span>
+        <span class="s2">"input_fingerprint"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">input_fingerprint</span><span class="p">,</span>
+        <span class="s2">"decision_rules"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">decision_rules</span><span class="p">,</span>
+        <span class="s2">"entries"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"technical_artifact"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span><span class="p">,</span>
+                <span class="s2">"found"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">found</span><span class="p">,</span>
+                <span class="s2">"identifiability"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">identifiability</span><span class="p">,</span>
+                <span class="s2">"assumptions"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">assumptions</span><span class="p">,</span>
+                <span class="s2">"applied_before"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">applied_before</span><span class="p">,</span>
+                <span class="s2">"evidence"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">evidence</span><span class="p">,</span>
+                <span class="s2">"correction_table"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span><span class="p">,</span>
+                <span class="s2">"notes"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">notes</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">entries</span>
+        <span class="p">],</span>
+    <span class="p">}</span>
+    <span class="n">encoded</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">separators</span><span class="o">=</span><span class="p">(</span><span class="s2">","</span><span class="p">,</span> <span class="s2">":"</span><span class="p">))</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">encoded</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span></div>
+
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_keys</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">keys</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Check that a part of the plan has exactly these keys."""</span>
     <span class="k">return</span> <span class="n">check_keys</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="nb">set</span><span class="p">(),</span> <span class="n">what</span><span class="p">,</span> <span class="n">CorrectionPlanError</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_approved_entry</span><span class="p">(</span>
+    <span class="n">entry</span><span class="p">:</span> <span class="n">PlanEntry</span><span class="p">,</span> <span class="n">approved_so_far</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">has_integrity</span><span class="p">:</span> <span class="nb">bool</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check that an approved entry may be applied after ``approved_so_far``."""</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span>
+    <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">identifiability</span> <span class="o">==</span> <span class="s2">"not_identifiable"</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is not identifiable in this design and cannot be approved"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">has_integrity</span>
+        <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">identifiability</span> <span class="o">==</span> <span class="s2">"under_assumption"</span>
+        <span class="ow">and</span> <span class="ow">not</span> <span class="n">entry</span><span class="o">.</span><span class="n">acknowledged_assumptions</span>
+    <span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is identifiable under an assumption; set "</span>
+            <span class="s2">"acknowledged_assumptions: true after reviewing its assumptions"</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> was not fitted and cannot be approved"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">list</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">applied_before</span><span class="p">)</span> <span class="o">!=</span> <span class="n">approved_so_far</span><span class="p">:</span>
+        <span class="n">fitted_after</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">applied_before</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"no correction"</span>
+        <span class="n">approved_before</span> <span class="o">=</span> <span class="n">approved_so_far</span> <span class="ow">or</span> <span class="s2">"none"</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> was fitted after </span><span class="si">{</span><span class="n">fitted_after</span><span class="si">}</span><span class="s2">, but the approved "</span>
+            <span class="sa">f</span><span class="s2">"corrections before it are </span><span class="si">{</span><span class="n">approved_before</span><span class="si">}</span><span class="s2">; "</span>
+            <span class="s2">"run discover again with this choice (--include or --exclude)"</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="check_correction_plan">
@@ -440,9 +544,10 @@
 <span class="sd">    ------</span>
 <span class="sd">    CorrectionPlanError</span>
 <span class="sd">        If a status, grade or artifact is unknown, an artifact appears twice or</span>
-<span class="sd">        out of order, a not-identifiable or unfitted entry is approved, or an</span>
-<span class="sd">        approved entry was fitted after a different set of corrections than the</span>
-<span class="sd">        approved ones before it.</span>
+<span class="sd">        out of order, a not-identifiable or unfitted entry is approved, an</span>
+<span class="sd">        under-assumption entry is approved without acknowledging its</span>
+<span class="sd">        assumptions, the integrity hash fails, or an approved entry was fitted</span>
+<span class="sd">        after a different set of corrections than the approved ones before it.</span>
 <span class="sd">    """</span>
     <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">entries</span><span class="p">]</span>
     <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">CORRECTION_ORDER</span><span class="p">]</span>
@@ -453,6 +558,19 @@
         <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
     <span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">):</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"entries must appear once each, in the order </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">CORRECTION_ORDER</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">has_integrity</span> <span class="o">=</span> <span class="n">_is_v3</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">has_integrity</span> <span class="ow">and</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"a version 3 correction plan requires run_id"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">plan</span><span class="o">.</span><span class="n">plan_integrity_sha256</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">plan</span><span class="o">.</span><span class="n">plan_integrity_sha256</span> <span class="o">!=</span> <span class="n">plan_integrity_hash</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"correction plan integrity check failed: fields other than status "</span>
+            <span class="s2">"or acknowledged_assumptions were modified"</span>
+        <span class="p">)</span>
         <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">approved_so_far</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">entries</span><span class="p">:</span>
@@ -465,49 +583,78 @@
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: identifiability </span><span class="si">{</span><span class="n">grade</span><span class="si">!r}</span><span class="s2"> is not one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">GRADES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"approved"</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">identifiability</span> <span class="o">==</span> <span class="s2">"not_identifiable"</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is not identifiable in this design and cannot be approved"</span>
-                <span class="p">)</span>
-                <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> was not fitted and cannot be approved"</span>
-                <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">list</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">applied_before</span><span class="p">)</span> <span class="o">!=</span> <span class="n">approved_so_far</span><span class="p">:</span>
-                <span class="n">fitted_after</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">applied_before</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"no correction"</span>
-                <span class="n">approved_before</span> <span class="o">=</span> <span class="n">approved_so_far</span> <span class="ow">or</span> <span class="s2">"none"</span>
-                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> was fitted after </span><span class="si">{</span><span class="n">fitted_after</span><span class="si">}</span><span class="s2">, but the approved "</span>
-                    <span class="sa">f</span><span class="s2">"corrections before it are </span><span class="si">{</span><span class="n">approved_before</span><span class="si">}</span><span class="s2">; "</span>
-                    <span class="s2">"run discover again with this choice (--include or --exclude)"</span>
-                <span class="p">)</span>
-                <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">_check_approved_entry</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">approved_so_far</span><span class="p">,</span> <span class="n">has_integrity</span><span class="o">=</span><span class="n">has_integrity</span><span class="p">)</span>
             <span class="n">approved_so_far</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_entry_from_dict</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PlanEntry</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_string_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return a list of strings, rejecting bare strings or other scalars."""</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> must be a list"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_entry_from_dict</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">has_integrity</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PlanEntry</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Build one plan entry from parsed YAML, checking its keys."""</span>
-    <span class="n">table</span> <span class="o">=</span> <span class="n">_check_keys</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">_ENTRY_KEYS</span><span class="p">,</span> <span class="s2">"an entry"</span><span class="p">)</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="n">_ENTRY_KEYS</span> <span class="k">if</span> <span class="n">has_integrity</span> <span class="k">else</span> <span class="n">_ENTRY_KEYS</span> <span class="o">-</span> <span class="n">_V3_ENTRY_KEYS</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">_check_keys</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="s2">"an entry"</span><span class="p">)</span>
     <span class="n">name</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="s2">"technical_artifact"</span><span class="p">]</span>
     <span class="n">_check_keys</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"evidence"</span><span class="p">],</span> <span class="n">_EVIDENCE_KEYS</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"the evidence of </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">table</span><span class="p">[</span><span class="s2">"correction_table"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">_check_keys</span><span class="p">(</span>
             <span class="n">table</span><span class="p">[</span><span class="s2">"correction_table"</span><span class="p">],</span> <span class="n">_TABLE_KEYS</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"the correction table of </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
+    <span class="n">acknowledged</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"acknowledged_assumptions"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">has_integrity</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">acknowledged</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: acknowledged_assumptions must be true or false"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">PlanEntry</span><span class="p">(</span>
         <span class="n">technical_artifact</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">),</span>
         <span class="n">status</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]),</span>
         <span class="n">found</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"found"</span><span class="p">]),</span>
         <span class="n">identifiability</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"identifiability"</span><span class="p">]),</span>
-        <span class="n">assumptions</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"assumptions"</span><span class="p">]</span> <span class="ow">or</span> <span class="p">[]),</span>
-        <span class="n">applied_before</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"applied_before"</span><span class="p">]</span> <span class="ow">or</span> <span class="p">[]),</span>
+        <span class="n">assumptions</span><span class="o">=</span><span class="n">_string_list</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"assumptions"</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"assumptions of </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+        <span class="n">applied_before</span><span class="o">=</span><span class="n">_string_list</span><span class="p">(</span>
+            <span class="n">table</span><span class="p">[</span><span class="s2">"applied_before"</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"applied_before of </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">),</span>
         <span class="n">evidence</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"evidence"</span><span class="p">]),</span>
         <span class="n">correction_table</span><span class="o">=</span><span class="kc">None</span>
         <span class="k">if</span> <span class="n">table</span><span class="p">[</span><span class="s2">"correction_table"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span>
         <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"correction_table"</span><span class="p">]),</span>
-        <span class="n">notes</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"notes"</span><span class="p">]</span> <span class="ow">or</span> <span class="p">[]),</span>
+        <span class="n">notes</span><span class="o">=</span><span class="n">_string_list</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"notes"</span><span class="p">],</span> <span class="sa">f</span><span class="s2">"notes of </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+        <span class="n">acknowledged_assumptions</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">acknowledged</span><span class="p">),</span>
     <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_experiment_meta</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate the ``experiment`` mapping of a correction plan."""</span>
+    <span class="n">experiment</span> <span class="o">=</span> <span class="n">_check_keys</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">_EXPERIMENT_KEYS</span><span class="p">,</span> <span class="s2">"experiment"</span><span class="p">)</span>
+    <span class="n">plate_fmt</span> <span class="o">=</span> <span class="n">experiment</span><span class="p">[</span><span class="s2">"plate_format"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">plate_fmt</span><span class="p">,</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">plate_fmt</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span>  <span class="c1"># noqa: PLR2004</span>
+        <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">plate_fmt</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"experiment.plate_format must be a pair of integers [rows, columns]"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">experiment</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_v3_fields</span><span class="p">(</span><span class="n">table</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Validate ``input_fingerprint`` and ``plan_integrity_sha256``."""</span>
+    <span class="n">input_fingerprint</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"input_fingerprint"</span><span class="p">)</span>
+    <span class="n">integrity_sha256</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"plan_integrity_sha256"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_fingerprint</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"input_fingerprint must be a mapping"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">integrity_sha256</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">integrity_sha256</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"plan_integrity_sha256 must be the checksum that discover wrote"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">input_fingerprint</span><span class="p">),</span> <span class="n">integrity_sha256</span>
 
 
 <div class="viewcode-block" id="correction_plan_from_dict">
@@ -531,27 +678,43 @@
 <span class="sd">        If the plan breaks a rule; see `check_correction_plan`.</span>
 <span class="sd">    """</span>
     <span class="n">version</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cytodxrx_plan"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">version</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SUPPORTED_VERSIONS</span><span class="p">:</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="n">version</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SUPPORTED_VERSIONS</span><span class="p">:</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"correction plan version </span><span class="si">{</span><span class="n">version</span><span class="si">!r}</span><span class="s2"> is not supported"</span>
         <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">has_run_id</span> <span class="o">=</span> <span class="n">version</span> <span class="o">&gt;=</span> <span class="n">_RUN_ID_SINCE</span>
-    <span class="n">keys</span> <span class="o">=</span> <span class="n">_PLAN_KEYS</span> <span class="k">if</span> <span class="n">has_run_id</span> <span class="k">else</span> <span class="n">_PLAN_KEYS</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"run_id"</span><span class="p">}</span>
+    <span class="n">has_integrity</span> <span class="o">=</span> <span class="n">version</span> <span class="o">&gt;=</span> <span class="n">_INTEGRITY_SINCE</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">_PLAN_KEYS</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">has_run_id</span><span class="p">:</span>
+        <span class="n">keys</span> <span class="o">-=</span> <span class="p">{</span><span class="s2">"run_id"</span><span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">has_integrity</span><span class="p">:</span>
+        <span class="n">keys</span> <span class="o">-=</span> <span class="n">_V3_PLAN_KEYS</span>
     <span class="n">table</span> <span class="o">=</span> <span class="n">_check_keys</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="s2">"the correction plan"</span><span class="p">)</span>
     <span class="n">run_id</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"run_id"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">has_run_id</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">run_id</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">run_id</span><span class="p">):</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">"run_id must be the text that discover wrote"</span>
         <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">_check_keys</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"experiment"</span><span class="p">],</span> <span class="n">_EXPERIMENT_KEYS</span><span class="p">,</span> <span class="s2">"experiment"</span><span class="p">)</span>
+    <span class="n">input_fingerprint</span><span class="p">,</span> <span class="n">integrity_sha256</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">_check_v3_fields</span><span class="p">(</span><span class="n">table</span><span class="p">)</span> <span class="k">if</span> <span class="n">has_integrity</span> <span class="k">else</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">experiment</span> <span class="o">=</span> <span class="n">_check_experiment_meta</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"experiment"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"decision_rules"</span><span class="p">],</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"decision_rules must be a mapping"</span>
+        <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"entries"</span><span class="p">],</span> <span class="nb">list</span><span class="p">):</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">"entries must be a list"</span>
         <span class="k">raise</span> <span class="n">CorrectionPlanError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="n">plan</span> <span class="o">=</span> <span class="n">CorrectionPlan</span><span class="p">(</span>
         <span class="n">software_version</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"software_version"</span><span class="p">]),</span>
         <span class="n">experiment_file</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"experiment_file"</span><span class="p">]),</span>
-        <span class="n">experiment</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"experiment"</span><span class="p">]),</span>
+        <span class="n">experiment</span><span class="o">=</span><span class="n">experiment</span><span class="p">,</span>
         <span class="n">decision_rules</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"decision_rules"</span><span class="p">]),</span>
-        <span class="n">entries</span><span class="o">=</span><span class="p">[</span><span class="n">_entry_from_dict</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">table</span><span class="p">[</span><span class="s2">"entries"</span><span class="p">]],</span>
+        <span class="n">entries</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">_entry_from_dict</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">has_integrity</span><span class="o">=</span><span class="n">has_integrity</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">table</span><span class="p">[</span><span class="s2">"entries"</span><span class="p">]</span>
+        <span class="p">],</span>
         <span class="n">run_id</span><span class="o">=</span><span class="n">run_id</span><span class="p">,</span>
+        <span class="n">input_fingerprint</span><span class="o">=</span><span class="n">input_fingerprint</span><span class="p">,</span>
+        <span class="n">plan_integrity_sha256</span><span class="o">=</span><span class="n">integrity_sha256</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">check_correction_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">plan</span></div>
@@ -572,15 +735,33 @@
 <span class="sd">    -------</span>
 <span class="sd">    dict</span>
 <span class="sd">        The plan, with the keys in the documented order; a plan without a</span>
-<span class="sd">        ``run_id`` is written as version 1.</span>
+<span class="sd">        ``run_id`` is written as version 1, a plan with ``run_id`` and without</span>
+<span class="sd">        ``input_fingerprint`` as version 2, and otherwise version 3.</span>
 <span class="sd">    """</span>
+    <span class="n">has_integrity</span> <span class="o">=</span> <span class="n">_is_v3</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">version</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">elif</span> <span class="ow">not</span> <span class="n">has_integrity</span><span class="p">:</span>
+        <span class="n">version</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">version</span> <span class="o">=</span> <span class="n">FORMAT_VERSION</span>
     <span class="n">run</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"run_id"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span><span class="p">}</span>
+    <span class="n">fingerprint</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"input_fingerprint"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">input_fingerprint</span><span class="p">}</span> <span class="k">if</span> <span class="n">has_integrity</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="n">integrity</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"plan_integrity_sha256"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">plan_integrity_sha256</span>
+            <span class="ow">or</span> <span class="n">plan_integrity_hash</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">has_integrity</span>
+        <span class="k">else</span> <span class="p">{}</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span>
-        <span class="s2">"cytodxrx_plan"</span><span class="p">:</span> <span class="n">FORMAT_VERSION</span> <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="s2">"cytodxrx_plan"</span><span class="p">:</span> <span class="n">version</span><span class="p">,</span>
         <span class="s2">"software_version"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">software_version</span><span class="p">,</span>
         <span class="o">**</span><span class="n">run</span><span class="p">,</span>
         <span class="s2">"experiment_file"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">experiment_file</span><span class="p">,</span>
         <span class="s2">"experiment"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">fingerprint</span><span class="p">,</span>
         <span class="s2">"decision_rules"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">decision_rules</span><span class="p">,</span>
         <span class="s2">"entries"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
@@ -589,6 +770,11 @@
                 <span class="s2">"found"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">found</span><span class="p">,</span>
                 <span class="s2">"identifiability"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">identifiability</span><span class="p">,</span>
                 <span class="s2">"assumptions"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">assumptions</span><span class="p">,</span>
+                <span class="o">**</span><span class="p">(</span>
+                    <span class="p">{</span><span class="s2">"acknowledged_assumptions"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">acknowledged_assumptions</span><span class="p">}</span>
+                    <span class="k">if</span> <span class="n">has_integrity</span>
+                    <span class="k">else</span> <span class="p">{}</span>
+                <span class="p">),</span>
                 <span class="s2">"applied_before"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">applied_before</span><span class="p">,</span>
                 <span class="s2">"evidence"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">evidence</span><span class="p">,</span>
                 <span class="s2">"correction_table"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">correction_table</span><span class="p">,</span>
@@ -596,6 +782,7 @@
             <span class="p">}</span>
             <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">entries</span>
         <span class="p">],</span>
+        <span class="o">**</span><span class="n">integrity</span><span class="p">,</span>
     <span class="p">}</span></div>
 
 
@@ -615,8 +802,9 @@
 <span class="sd">    """</span>
     <span class="n">check_correction_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
     <span class="n">header</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="s2">"# CytoDxRx correction plan. Change only the status of an entry: proposed,</span><span class="se">\n</span><span class="s2">"</span>
-        <span class="s2">"# approved or rejected. apply uses only the approved entries.</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="s2">"# CytoDxRx correction plan. Change only status (proposed, approved or</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="s2">"# rejected) and, for under_assumption entries, acknowledged_assumptions</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="s2">"# (true or false). apply uses only the approved entries.</span><span class="se">\n</span><span class="s2">"</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">run_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">header</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"# Approve from the report of the same run: </span><span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">run_id</span><span class="si">}</span><span class="s2">.</span><span class="se">\n</span><span class="s2">"</span>
@@ -696,7 +884,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -716,7 +904,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

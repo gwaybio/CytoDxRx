@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
@@ -261,13 +262,16 @@
 <span class="sd">The number of cells in a well, a proxy for confluence, shifts many features.</span>
 <span class="sd">Control wells hold the same substance, so variation that follows their cell count</span>
 <span class="sd">inside a plate and column is technical.</span>
-<span class="sd">One slope per feature is fitted on that variation, in plate-scaled units:</span>
+<span class="sd">One bounded-influence slope per feature is fitted on that variation, in</span>
+<span class="sd">plate-scaled units:</span>
 
-<span class="sd">``slope = sum(z * y) / sum(z ** 2)``</span>
+<span class="sd">``slope = sum(w * z * y) / sum(w * z ** 2)``</span>
 
 <span class="sd">where ``z`` is the log cell count and ``y`` the feature of a control well, both</span>
 <span class="sd">centered within plate, column, control and kind of cells (wells of one kind,</span>
-<span class="sd">such as one donor, from the biology columns of the experiment file).</span>
+<span class="sd">such as one donor, from the biology columns of the experiment file), and</span>
+<span class="sd">``w = min(1, limit / |z|)`` with ``limit = 3 * 1.4826 * median(|z|)`` (or</span>
+<span class="sd">``w = 1`` when ``z = 0`` or the MAD is 0).</span>
 
 <span class="sd">**Which count is adjusted is a choice with flaws, so the default adjusts nothing.**</span>
 <span class="sd">A compound well's count is partly technical (plating, position) and partly the</span>
@@ -303,6 +307,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_correction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CELL_COUNT_WINSOR_QUANTILES</span><span class="p">,</span>
+    <span class="n">MAD_TO_STANDARD_DEVIATION</span><span class="p">,</span>
     <span class="n">MIN_CONTROL_WELLS_PER_PLATE</span><span class="p">,</span>
     <span class="n">N_PERMUTATIONS</span><span class="p">,</span>
     <span class="n">RANDOM_SEED</span><span class="p">,</span>
@@ -379,29 +384,52 @@
     <span class="k">return</span> <span class="n">counted_controls</span><span class="p">,</span> <span class="n">centered_log_count</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_control_leverage_weights</span><span class="p">(</span><span class="n">centered_log_count</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return bounded-influence (Huber-style) weights in ``(0, 1]`` for controls.</span>
+
+<span class="sd">    Down-weights extreme control log-count deviations beyond 3 robust SDs while</span>
+<span class="sd">    keeping both normal-equation terms on the original predictor scale, so a</span>
+<span class="sd">    true linear slope is preserved without inflation.</span>
+<span class="sd">    """</span>
+    <span class="n">mad</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">centered_log_count</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="n">mad</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">centered_log_count</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">limit</span> <span class="o">=</span> <span class="mf">3.0</span> <span class="o">*</span> <span class="n">MAD_TO_STANDARD_DEVIATION</span> <span class="o">*</span> <span class="n">mad</span>
+    <span class="n">abs_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">centered_log_count</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">abs_x</span> <span class="o">&gt;</span> <span class="n">limit</span><span class="p">,</span> <span class="n">limit</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">abs_x</span><span class="p">,</span> <span class="n">limit</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_observed_covariate</span><span class="p">(</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">CorrectionContext</span><span class="p">,</span>
     <span class="n">log_count</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">counted_controls</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">centered_log_count</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return each well's own log count, centered and clipped as pccma did.</span>
+<span class="w">    </span><span class="sd">"""Return each well's own log count, centered and clipped.</span>
 
 <span class="sd">    Compound wells are centered on the compound wells of their plate and kind</span>
-<span class="sd">    of cells, and clipped to that group's 5th to 95th percentiles. Control wells</span>
-<span class="sd">    are centered within plate, column, control and kind of cells, and clipped to</span>
-<span class="sd">    their plate's 5th to 95th percentiles. Wells without a count get 0.</span>
+<span class="sd">    of cells, clipped to that group's 5th to 95th percentiles, and bounded by</span>
+<span class="sd">    the control wells' observed centered log-count range so slopes fitted on</span>
+<span class="sd">    controls are not linearly extrapolated far outside control support.</span>
+<span class="sd">    Control wells are centered within plate, column, control and kind of cells,</span>
+<span class="sd">    and clipped to the 5th to 95th percentiles of their plate and kind.</span>
+<span class="sd">    Wells without a count get 0.</span>
 <span class="sd">    """</span>
     <span class="n">covariate</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">n_wells</span><span class="p">)</span>
     <span class="n">counted_compounds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">is_compound</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">log_count</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">control_bound</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">centered_log_count</span><span class="p">)))</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">counted_compounds</span><span class="p">):</span>
         <span class="n">plates</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">)[</span><span class="n">counted_compounds</span><span class="p">]</span>
         <span class="n">plate_centered</span> <span class="o">=</span> <span class="n">center_within_groups</span><span class="p">(</span><span class="n">log_count</span><span class="p">[</span><span class="n">counted_compounds</span><span class="p">],</span> <span class="n">plates</span><span class="p">)</span>
-        <span class="n">covariate</span><span class="p">[</span><span class="n">counted_compounds</span><span class="p">]</span> <span class="o">=</span> <span class="n">clip_to_group_quantiles</span><span class="p">(</span>
+        <span class="n">clipped</span> <span class="o">=</span> <span class="n">clip_to_group_quantiles</span><span class="p">(</span>
             <span class="n">plate_centered</span><span class="p">,</span> <span class="n">plates</span><span class="p">,</span> <span class="n">CELL_COUNT_WINSOR_QUANTILES</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">control_bound</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">clipped</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">clipped</span><span class="p">,</span> <span class="o">-</span><span class="n">control_bound</span><span class="p">,</span> <span class="n">control_bound</span><span class="p">)</span>
+        <span class="n">covariate</span><span class="p">[</span><span class="n">counted_compounds</span><span class="p">]</span> <span class="o">=</span> <span class="n">clipped</span>
+    <span class="n">control_plates</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">within_kind</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">)[</span><span class="n">counted_controls</span><span class="p">]</span>
     <span class="n">covariate</span><span class="p">[</span><span class="n">counted_controls</span><span class="p">]</span> <span class="o">=</span> <span class="n">clip_to_group_quantiles</span><span class="p">(</span>
-        <span class="n">centered_log_count</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">plate</span><span class="p">[</span><span class="n">counted_controls</span><span class="p">],</span> <span class="n">CELL_COUNT_WINSOR_QUANTILES</span>
+        <span class="n">centered_log_count</span><span class="p">,</span> <span class="n">control_plates</span><span class="p">,</span> <span class="n">CELL_COUNT_WINSOR_QUANTILES</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">covariate</span>
 
@@ -503,6 +531,13 @@
         <span class="p">):</span>
             <span class="k">return</span> <span class="n">Evidence</span><span class="o">.</span><span class="n">untested</span><span class="p">(</span><span class="s2">"no cell counts of control wells to compare with"</span><span class="p">)</span>
         <span class="n">plate_column_kind</span> <span class="o">=</span> <span class="n">_control_groups</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">counted_controls</span><span class="p">)</span>
+        <span class="n">plate_column_groups</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+            <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">plate_column_kind</span><span class="p">)</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">plate_column_kind</span><span class="p">)</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">counted_controls</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">plate_column_groups</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>  <span class="c1"># noqa: PLR2004</span>
+            <span class="k">return</span> <span class="n">Evidence</span><span class="o">.</span><span class="n">untested</span><span class="p">(</span>
+                <span class="s2">"not enough within-group control degrees of freedom to test cell count"</span>
+            <span class="p">)</span>
         <span class="n">centered_features</span> <span class="o">=</span> <span class="n">center_within_groups</span><span class="p">(</span>
             <span class="n">values</span><span class="p">[</span><span class="n">counted_controls</span><span class="p">],</span> <span class="n">plate_column_kind</span>
         <span class="p">)</span>
@@ -519,9 +554,6 @@
             <span class="n">covariance</span> <span class="o">=</span> <span class="n">log_counts</span> <span class="o">@</span> <span class="n">centered_features</span>
             <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">covariance</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">count_energy</span> <span class="o">*</span> <span class="n">feature_energy</span><span class="p">)))</span>
 
-        <span class="n">plate_column_groups</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
-            <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">plate_column_kind</span><span class="p">)</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">plate_column_kind</span><span class="p">)</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
-        <span class="p">)</span>
         <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">RANDOM_SEED</span><span class="p">)</span>
         <span class="n">null</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">N_PERMUTATIONS</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">draw</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">N_PERMUTATIONS</span><span class="p">):</span>
@@ -585,9 +617,11 @@
                 <span class="s2">"and kind of cells"</span>
             <span class="p">)</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-        <span class="c1"># least-squares slope through the origin, one per feature</span>
-        <span class="n">slope</span> <span class="o">=</span> <span class="p">(</span><span class="n">centered_log_count</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">centered_features</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span>
-            <span class="n">centered_log_count</span><span class="o">**</span><span class="mi">2</span>
+        <span class="c1"># bounded-influence weighted least-squares slope through the origin</span>
+        <span class="n">weights</span> <span class="o">=</span> <span class="n">_control_leverage_weights</span><span class="p">(</span><span class="n">centered_log_count</span><span class="p">)</span>
+        <span class="n">weighted_x</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">*</span> <span class="n">centered_log_count</span>
+        <span class="n">slope</span> <span class="o">=</span> <span class="p">(</span><span class="n">weighted_x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">centered_features</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span>
+            <span class="n">weighted_x</span> <span class="o">*</span> <span class="n">centered_log_count</span>
         <span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="n">TECHNICAL</span><span class="p">:</span>
@@ -627,7 +661,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -647,7 +681,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -219,6 +219,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../cli.html">Command line</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../python-api.html">Python API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../invariants.html">Invariants</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
@@ -423,12 +424,42 @@
     <span class="k">return</span> <span class="n">controls</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_centered_control_residuals</span><span class="p">(</span>
+    <span class="n">control_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">strata</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return control residuals centered within replicated strata.</span>
+
+<span class="sd">    Singleton strata (1 well) always have zero residual and provide no spread</span>
+<span class="sd">    information, so they are excluded from the noise pool; if no stratum has at</span>
+<span class="sd">    least two wells, returns an array of zeros (resulting in MAD 0).</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">strata</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">control_values</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">control_values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">control_values</span><span class="p">[</span><span class="n">members</span><span class="p">]</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">control_values</span><span class="p">[</span><span class="n">members</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">strata</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">int</span><span class="p">((</span><span class="n">members</span> <span class="o">:=</span> <span class="n">strata</span> <span class="o">==</span> <span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">&gt;=</span> <span class="mi">2</span>  <span class="c1"># noqa: PLR2004</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">control_values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="fit_plate_scale">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.plate_scaling.fit_plate_scale">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">fit_plate_scale</span><span class="p">(</span>
-    <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">plate_of_each_well</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">is_control</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">plate_of_each_well</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">is_control</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">stratum</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PlateScale</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Fit the center and scale of every plate on its control wells.</span>
+
+<span class="sd">    Uses the median and ``1.4826 * MAD`` (Rousseeuw &amp; Croux 1993). When</span>
+<span class="sd">    ``stratum`` is given (for example, control identity and cell kind), the MAD</span>
+<span class="sd">    is computed on within-stratum centered control residuals so biological</span>
+<span class="sd">    differences between controls or cell kinds do not inflate the technical</span>
+<span class="sd">    scale.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -438,6 +469,9 @@
 <span class="sd">        The plate of each well.</span>
 <span class="sd">    is_control : numpy.ndarray</span>
 <span class="sd">        Whether each well is a control well.</span>
+<span class="sd">    stratum : numpy.ndarray, optional</span>
+<span class="sd">        Stratum label per well (such as control and cell kind) used to center</span>
+<span class="sd">        control residuals before computing MAD.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -454,7 +488,10 @@
     <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">controls</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
         <span class="n">control_values</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
         <span class="n">center</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">control_values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">mad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">control_values</span> <span class="o">-</span> <span class="n">center</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">residuals</span> <span class="o">=</span> <span class="n">_centered_control_residuals</span><span class="p">(</span>
+            <span class="n">control_values</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">stratum</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">stratum</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">mad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">residuals</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
         <span class="n">centers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">center</span><span class="p">)</span>
         <span class="n">scales</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">MAD_TO_STANDARD_DEVIATION</span> <span class="o">*</span> <span class="n">mad</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">PlateScale</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">controls</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">centers</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scales</span><span class="p">))</span></div>
@@ -464,14 +501,17 @@
 <div class="viewcode-block" id="variant_features">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.plate_scaling.variant_features">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">variant_features</span><span class="p">(</span>
-    <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">plate_of_each_well</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">is_control</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">plate_of_each_well</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">is_control</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">stratum</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Say which features vary in the control wells of every plate.</span>
 
-<span class="sd">    A feature varies on a plate when its raw MAD over the control wells is not 0</span>
-<span class="sd">    and its absolute MAD over median is above</span>
-<span class="sd">    `cytodxrx.decision_rules.MIN_ABS_COEFFICIENT_OF_VARIATION`; a median of 0</span>
-<span class="sd">    counts as not varying.</span>
+<span class="sd">    A feature varies on a plate when its raw MAD over the control wells is</span>
+<span class="sd">    strictly positive and either its control median is 0 (signed features such</span>
+<span class="sd">    as correlations or orientations) or its absolute MAD over median exceeds</span>
+<span class="sd">    `cytodxrx.decision_rules.MIN_ABS_COEFFICIENT_OF_VARIATION`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -481,6 +521,9 @@
 <span class="sd">        The plate of each well.</span>
 <span class="sd">    is_control : numpy.ndarray</span>
 <span class="sd">        Whether each well is a control well.</span>
+<span class="sd">    stratum : numpy.ndarray, optional</span>
+<span class="sd">        Stratum label per well (such as control and cell kind) used to center</span>
+<span class="sd">        control residuals before computing MAD.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -492,11 +535,16 @@
     <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">controls</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
         <span class="n">control_values</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
         <span class="n">median</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">control_values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">mad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">control_values</span> <span class="o">-</span> <span class="n">median</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">residuals</span> <span class="o">=</span> <span class="n">_centered_control_residuals</span><span class="p">(</span>
+            <span class="n">control_values</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">stratum</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">stratum</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">mad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">residuals</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
         <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
             <span class="n">ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">mad</span> <span class="o">/</span> <span class="n">median</span><span class="p">)</span>
         <span class="n">ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">ratio</span><span class="p">),</span> <span class="n">ratio</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-        <span class="n">varies</span> <span class="o">&amp;=</span> <span class="p">(</span><span class="n">mad</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">ratio</span> <span class="o">&gt;</span> <span class="n">MIN_ABS_COEFFICIENT_OF_VARIATION</span><span class="p">)</span>
+        <span class="n">varies</span> <span class="o">&amp;=</span> <span class="p">(</span><span class="n">mad</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">median</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">ratio</span> <span class="o">&gt;</span> <span class="n">MIN_ABS_COEFFICIENT_OF_VARIATION</span><span class="p">)</span>
+        <span class="p">)</span>
     <span class="k">return</span> <span class="n">varies</span></div>
 
 </pre></div>
@@ -511,7 +559,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Way Science
+                Copyright &#169; 2027, Way Science
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -531,7 +579,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f48226ad"></script>
+</div><script src="../../_static/documentation_options.js?v=779b1543"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
