@@ -1,0 +1,977 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Simulated 384-well experiment: interior controls and cell-count adjustment" href="simulated_384_well.html"><link rel="prev" title="Examples" href="../examples.html">
+        <link rel="prefetch" href="../_static/with-text-for-light-bg.svg" as="image">
+        <link rel="prefetch" href="../_static/with-text-for-dark-bg.svg" as="image">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>Simulated 96-well experiment: core usage walkthrough - CytoDxRx</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">CytoDxRx</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo only-light" src="../_static/with-text-for-light-bg.svg" alt="Light Logo"/>
+    <img class="sidebar-logo only-dark" src="../_static/with-text-for-dark-bg.svg" alt="Dark Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Guide</span></p>
+<ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../examples.html">Examples</a><input aria-label="Toggle navigation of Examples" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Simulated 96-well experiment: core usage walkthrough</a></li>
+<li class="toctree-l2"><a class="reference internal" href="simulated_384_well.html">Simulated 384-well experiment: interior controls and cell-count adjustment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pccma_neuroblastoma.html">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation_plates.html">Real plates: the cardiac validation plates</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../inputs.html">Inputs and outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../scope.html">Scope</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts.html">Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../artifacts.html">Technical artifacts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../corrections.html">Corrections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design.html">Plate design</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../correction-tables.html">Correction tables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../single-cells.html">Single cells and large files</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python-api.html">Python API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../invariants.html">Invariants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/examples/simulated_96_well.ipynb.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="simulated-96-well-experiment-core-usage-walkthrough">
+<h1>Simulated 96-well experiment: core usage walkthrough<a class="headerlink" href="#simulated-96-well-experiment-core-usage-walkthrough" title="Link to this heading">¶</a></h1>
+<p>This notebook walks through CytoDxRx’s four-step workflow — <strong>inspect -&gt; discover -&gt; review -&gt; apply</strong> — on a simulated eight-plate screen, explaining <strong>what each step does in plain English</strong> alongside <strong>the statistical machinery underneath</strong> and visualizing the results.</p>
+<section id="setup">
+<h2>Setup<a class="headerlink" href="#setup" title="Link to this heading">¶</a></h2>
+<p>We simulate eight 96-well plates arranged in four plate layouts (two replicate plates per layout): DMSO controls sit in columns 2 and 11, outer columns 1 and 12 are empty, and each layout places 64 compounds at random positions in columns 3–10. A moderate row-plus-column <strong>tilt</strong> (<code class="docutils literal notranslate"><span class="pre">tilt=0.5</span></code>, in control-noise units) is planted in every plate.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.discover</span><span class="w"> </span><span class="kn">import</span> <span class="n">discover_corrections</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_experiment_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.inspect_design</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_inspection</span><span class="p">,</span> <span class="n">inspect_experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.apply</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_correction_plan</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.correction_plan</span><span class="w"> </span><span class="kn">import</span> <span class="n">CorrectionPlanError</span><span class="p">,</span> <span class="n">read_correction_plan</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.simulation</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlantedArtifacts</span><span class="p">,</span> <span class="n">write_simulated_experiment</span>
+
+<span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span>
+<span class="n">experiment</span> <span class="o">=</span> <span class="n">read_experiment_file</span><span class="p">(</span>
+    <span class="n">write_simulated_experiment</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">PlantedArtifacts</span><span class="p">(</span><span class="n">tilt</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">((</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"experiment.yaml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>cytodxrx_experiment: 1
+plate_format: [8, 12]
+barcode_file: barcode_platemap.csv
+platemap_dir: platemaps
+barcode_columns: {plate: plate, platemap: map}
+platemap_columns: {well: well, compound: compound, solvent: solvent}
+profiles: profiles.parquet
+cell_count_column: Metadata_Cell_Count
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="inspect-platemaps-only">
+<span id="1-inspect-platemaps-only"></span><h2>1. Inspect (platemaps only)<a class="headerlink" href="#inspect-platemaps-only" title="Link to this heading">¶</a></h2>
+<p><strong>In plain English.</strong> Before touching any profile numbers, <code class="docutils literal notranslate"><span class="pre">inspect</span></code> reads <em>only</em> the platemaps and asks: <em>which position effects can this plate design separate from biology?</em></p>
+<p><strong>Statistical basis.</strong> CytoDxRx builds a connectivity graph over position groups (rows, columns, outer vs. interior, etc.). Two groups are <strong>linked by design</strong> when the same control or compound on the same cell kind appears in both, and <strong>linked under an assumption</strong> when both hold compounds whose identities vary across layouts (assuming compounds are placed independently of position). An artifact is graded:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">by_design</span></code>: design links alone connect all groups (e.g., <code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code>, because DMSO sits in both columns 2 and 11);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">under_assumption</span></code>: placement links across multiple layouts connect the groups (e.g., <code class="docutils literal notranslate"><span class="pre">tilt</span></code>, because four layouts shuffle compounds across columns 3–10);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code>: biology and position are completely confounded (e.g., <code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code>, because no DMSO sits inside columns 3–10). CytoDxRx will <strong>never</strong> allow a <code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code> correction to be approved.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">describe_inspection</span><span class="p">(</span><span class="n">inspect_experiment</span><span class="p">(</span><span class="n">experiment</span><span class="p">)))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>8 plates of 8 x 12 wells, 4 platemaps, 4 plate layouts
+256 compounds, 256 at one well position
+
+position effect            grade
+control_column_offset      by_design
+control_interior_offset    not_identifiable
+tilt                       under_assumption
+row_parity                 by_design
+column_parity              by_design
+edge                       by_design
+row_effect                 by_design
+column_effect              not_identifiable
+quadrant                   by_design
+local_spatial              not_identifiable
+
+control wells differ in: nothing
+plate layouts in identifier order: none
+plate layouts with fewer than 16 controls among the compounds: 1, 2, 3, 4
+plates with fewer than 48 control wells: 8 of 8
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="discover-test-fit-and-write-a-run-folder">
+<span id="2-discover-test-fit-and-write-a-run-folder"></span><h2>2. Discover (test, fit, and write a run folder)<a class="headerlink" href="#discover-test-fit-and-write-a-run-folder" title="Link to this heading">¶</a></h2>
+<p><strong>In plain English.</strong> <code class="docutils literal notranslate"><span class="pre">discover</span></code> tests the well-level profiles for each artifact in a fixed dependency order (<code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">cell_count</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">tilt</span></code>), fits additive shifts for identifiable artifacts, and writes a self-contained run folder (<code class="docutils literal notranslate"><span class="pre">&lt;output-dir&gt;/&lt;run_id&gt;/</span></code>) holding <code class="docutils literal notranslate"><span class="pre">report.html</span></code>, <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">inspection.json</span></code>, and parquet correction tables.</p>
+<p><strong>Statistical basis.</strong></p>
+<ul class="simple">
+<li><p><strong>Exact Monte Carlo permutation tests</strong> (Phipson &amp; Smyth 2010; Marriott 1979): Each artifact is tested with <span class="math notranslate nohighlight">\(B = 999\)</span> shuffles that break the artifact while preserving plate, control, and cell-kind structure, yielding <span class="math notranslate nohighlight">\(p = (1 + \#\{b : S_b \ge S_{\text{obs}}\}) / (1 + B)\)</span> (resolution <span class="math notranslate nohighlight">\(0.001\)</span>; proposed when <span class="math notranslate nohighlight">\(p \le 0.01\)</span> and identifiable).</p></li>
+<li><p><strong>Control-column alignment</strong> (Bolstad et al. 2003): Control-only columns are aligned via rank-averaged quantile matching, removing column offsets without inflating within-column spread.</p></li>
+<li><p><strong>Tilt fitting</strong> (Tukey 1977; DerSimonian &amp; Laird 1986; Morris 1983): Compound profiles (in plate-scaled MAD units, Rousseeuw &amp; Croux 1993) are decomposed into separately centered row and column effects by median backfitting. Each layout’s amplitude is estimated against the <strong>leave-one-layout-out</strong> map (avoiding in-sample optimism bias), projected into the shared map’s units, and shrunk across layouts via DerSimonian–Laird empirical Bayes.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">discover_corrections</span><span class="p">(</span><span class="n">experiment</span><span class="p">,</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"out"</span><span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+    <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"artifact"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span><span class="p">,</span>
+            <span class="s2">"statistic"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">evidence</span><span class="p">[</span><span class="s2">"statistic"</span><span class="p">],</span> <span class="mi">4</span><span class="p">),</span>
+            <span class="s2">"null_mean"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">evidence</span><span class="p">[</span><span class="s2">"null_mean"</span><span class="p">],</span> <span class="mi">4</span><span class="p">),</span>
+            <span class="s2">"p_value"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">evidence</span><span class="p">[</span><span class="s2">"p_value"</span><span class="p">],</span>
+            <span class="s2">"identifiability"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">identifiability</span><span class="p">,</span>
+            <span class="s2">"status"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">entries</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>artifact</th>
+      <th>statistic</th>
+      <th>null_mean</th>
+      <th>p_value</th>
+      <th>identifiability</th>
+      <th>status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>control_column_offset</td>
+      <td>0.1077</td>
+      <td>0.0665</td>
+      <td>0.001</td>
+      <td>by_design</td>
+      <td>proposed</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>control_interior_offset</td>
+      <td>0.0000</td>
+      <td>0.0000</td>
+      <td>1.000</td>
+      <td>not_identifiable</td>
+      <td>rejected</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>cell_count</td>
+      <td>0.0090</td>
+      <td>0.0090</td>
+      <td>0.440</td>
+      <td>under_assumption</td>
+      <td>rejected</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>tilt</td>
+      <td>0.4397</td>
+      <td>-0.0004</td>
+      <td>0.001</td>
+      <td>under_assumption</td>
+      <td>proposed</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Notice three key outcomes:</p>
+<ol class="arabic simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">tilt</span></code></strong> is detected (<span class="math notranslate nohighlight">\(p = 0.001\)</span>) and proposed (<code class="docutils literal notranslate"><span class="pre">under_assumption</span></code>).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code></strong> is also detected (<span class="math notranslate nohighlight">\(p = 0.001\)</span>) and proposed (<code class="docutils literal notranslate"><span class="pre">by_design</span></code>) because the column component of the planted tilt shifts columns 2 and 11 apart.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code></strong> is <code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code> and automatically <code class="docutils literal notranslate"><span class="pre">rejected</span></code>; <strong><code class="docutils literal notranslate"><span class="pre">cell_count</span></code></strong> was not enabled (<code class="docutils literal notranslate"><span class="pre">cell_count_adjustment:</span> <span class="pre">none</span></code> in <code class="docutils literal notranslate"><span class="pre">experiment.yaml</span></code>), so its plan status is <code class="docutils literal notranslate"><span class="pre">rejected</span></code>.</p></li>
+</ol>
+<p>Below we visualize the per-layout tilt amplitudes: each layout’s leave-one-layout-out raw amplitude (<span class="math notranslate nohighlight">\(\pm 1\)</span> bootstrap SE) alongside its DerSimonian–Laird empirical Bayes shrunk amplitude.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">amplitudes</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">result</span><span class="p">(</span><span class="s2">"tilt"</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="s2">"amplitudes"</span><span class="p">]</span>
+<span class="n">display</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mf">3.2</span><span class="p">))</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">errorbar</span><span class="p">(</span>
+    <span class="n">x</span> <span class="o">-</span> <span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">amplitudes</span><span class="p">[</span><span class="s2">"raw_amplitude"</span><span class="p">],</span>
+    <span class="n">yerr</span><span class="o">=</span><span class="n">amplitudes</span><span class="p">[</span><span class="s2">"standard_error"</span><span class="p">],</span>
+    <span class="n">fmt</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span>
+    <span class="n">capsize</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">label</span><span class="o">=</span><span class="s2">"LOO raw amplitude (±1 SE)"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span>
+    <span class="n">x</span> <span class="o">+</span> <span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">amplitudes</span><span class="p">[</span><span class="s2">"amplitude"</span><span class="p">],</span>
+    <span class="n">marker</span><span class="o">=</span><span class="s2">"s"</span><span class="p">,</span>
+    <span class="n">s</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+    <span class="n">label</span><span class="o">=</span><span class="s2">"Empirical Bayes shrunk amplitude"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span>
+    <span class="mf">1.0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Shared map scale (1.0)"</span>
+<span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xticklabels</span><span class="p">(</span>
+    <span class="p">[</span><span class="sa">f</span><span class="s2">"Layout </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">layout</span> <span class="ow">in</span> <span class="n">amplitudes</span><span class="p">[</span><span class="s2">"Metadata_Plate_Layout"</span><span class="p">]]</span>
+<span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Tilt amplitude (shared map units)"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Per-layout tilt amplitudes before and after empirical Bayes shrinkage"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Metadata_Plate_Layout</th>
+      <th>compound_profiles</th>
+      <th>raw_amplitude</th>
+      <th>standard_error</th>
+      <th>amplitude</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>1</td>
+      <td>64</td>
+      <td>0.584127</td>
+      <td>0.053538</td>
+      <td>0.604386</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2</td>
+      <td>64</td>
+      <td>0.796007</td>
+      <td>0.056887</td>
+      <td>0.798670</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>3</td>
+      <td>64</td>
+      <td>0.961295</td>
+      <td>0.072788</td>
+      <td>0.941356</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>4</td>
+      <td>64</td>
+      <td>0.961950</td>
+      <td>0.047381</td>
+      <td>0.952683</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><img alt="../_images/8059ea0fe169ac684d41cd8aa2430c4def2e077c6418bc42b4f94369e9aa14bf.png" src="../_images/8059ea0fe169ac684d41cd8aa2430c4def2e077c6418bc42b4f94369e9aa14bf.png" />
+</div>
+</div>
+</section>
+<section id="review-human-in-the-loop-plan-integrity">
+<span id="3-review-human-in-the-loop--plan-integrity"></span><h2>3. Review (human in the loop &amp; plan integrity)<a class="headerlink" href="#review-human-in-the-loop-plan-integrity" title="Link to this heading">¶</a></h2>
+<p><strong>In plain English.</strong> Nothing is applied until a person reads <code class="docutils literal notranslate"><span class="pre">report.html</span></code> and edits <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code> (both inside <code class="docutils literal notranslate"><span class="pre">result.run_dir</span></code>). For version 3 plans:</p>
+<ul class="simple">
+<li><p>Change <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">proposed</span></code> to <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">approved</span></code> (or <code class="docutils literal notranslate"><span class="pre">rejected</span></code>).</p></li>
+<li><p>For any <code class="docutils literal notranslate"><span class="pre">under_assumption</span></code> entry you approve (such as <code class="docutils literal notranslate"><span class="pre">tilt</span></code>), also set <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions:</span> <span class="pre">true</span></code> after reviewing its listed assumptions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">plan_integrity_sha256</span></code> covers every non-review field (including <code class="docutils literal notranslate"><span class="pre">input_fingerprint</span></code>, <code class="docutils literal notranslate"><span class="pre">identifiability</span></code>, and table SHA-256 checksums), so accidental or unauthorized edits to anything other than <code class="docutils literal notranslate"><span class="pre">status</span></code> or <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions</span></code> are rejected.</p></li>
+</ul>
+<p>Let’s inspect the top of <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code> and verify that CytoDxRx refuses to approve a <code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code> entry.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plan</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">plan_path</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[:</span><span class="mi">30</span><span class="p">]))</span>
+
+<span class="c1"># Safety check: approving a not_identifiable entry is always refused.</span>
+<span class="n">bad_plan</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"bad_plan.yaml"</span>
+<span class="n">bad_plan</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+    <span class="n">plan</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+        <span class="s2">"technical_artifact: control_interior_offset</span><span class="se">\n</span><span class="s2">  status: rejected"</span><span class="p">,</span>
+        <span class="s2">"technical_artifact: control_interior_offset</span><span class="se">\n</span><span class="s2">  status: approved"</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">read_correction_plan</span><span class="p">(</span><span class="n">bad_plan</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">CorrectionPlanError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Refused invalid approval: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span># CytoDxRx correction plan. Change only status (proposed, approved or
+# rejected) and, for under_assumption entries, acknowledged_assumptions
+# (true or false). apply uses only the approved entries.
+# Approve from the report of the same run: 20270102T030408Z-9cdc6ee1.
+cytodxrx_plan: 3
+software_version: 0.0.1.dev23+g10d5ab283.d20270101
+run_id: 20270102T030408Z-9cdc6ee1
+experiment_file: ../../experiment.yaml
+experiment:
+  plate_format:
+  - 8
+  - 12
+  plates:
+  - P00
+  - P01
+  - P10
+  - P11
+  - P20
+  - P21
+  - P30
+  - P31
+  wells: 640
+  features: 30
+input_fingerprint:
+  experiment_file: 4c107f51238fcee6611061dfd1c9227bdcd85877f97c977a4fd7ad416e421218
+  barcode_file: b219cbbd40e949d32f6ad57bf95f15fb7af94991af66938518a35900ae6ae9d1
+  platemaps:
+    layout_0.csv: 75701adedcbdbd52438a0ae1c11e0ed75dcbb6f8bd970122b432c4c1c51f6ec8
+    layout_1.csv: 4d4ebd7b5557fbc95d6a961dd67b2aa69067d36763c0bd647581d78f1e6f68a0
+    layout_2.csv: 4b66b159e233e877388f3e1c895a173fae84c3552b879e514de2919626bce3ae
+
+Refused invalid approval: control_interior_offset is not identifiable in this design and cannot be approved
+</pre></div>
+</div>
+</div>
+</div>
+<p>Now we approve the proposed entries and confirm <code class="docutils literal notranslate"><span class="pre">acknowledged_assumptions:</span> <span class="pre">true</span></code> for <code class="docutils literal notranslate"><span class="pre">tilt</span></code>.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">text</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"status: proposed"</span><span class="p">,</span> <span class="s2">"status: approved"</span><span class="p">)</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"acknowledged_assumptions: false"</span><span class="p">,</span> <span class="s2">"acknowledged_assumptions: true"</span><span class="p">)</span>
+<span class="n">_</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="apply-well-level-and-single-cell-profiles">
+<span id="4-apply-well-level-and-single-cell-profiles"></span><h2>4. Apply (well-level and single-cell profiles)<a class="headerlink" href="#apply-well-level-and-single-cell-profiles" title="Link to this heading">¶</a></h2>
+<p><strong>In plain English.</strong> <code class="docutils literal notranslate"><span class="pre">apply_correction_plan</span></code> verifies the plan’s integrity hash and each correction table’s SHA-256 checksum, sums the approved shifts per <code class="docutils literal notranslate"><span class="pre">(Metadata_Plate,</span> <span class="pre">Metadata_Well)</span></code>, and adds them to the profiles in their original units.</p>
+<p><strong>Statistical property.</strong> Because every cell in well <span class="math notranslate nohighlight">\(w\)</span> receives the exact same constant shift <span class="math notranslate nohighlight">\(\delta_{w,f}\)</span>, translation equivariance of the median guarantees <span class="math notranslate nohighlight">\(\operatorname{median}(x_{\text{cell},f} + \delta_{w,f}) = \operatorname{median}(x_{\text{cell},f}) + \delta_{w,f}\)</span>: the median of a well’s corrected single cells equals its corrected well profile.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">corrected</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="p">)</span>
+<span class="n">provenance</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{'applied_by': 'cytodxrx 0.0.1.dev23+g10d5ab283.d20270101',
+ 'correction_plan': '/tmp/tmp9qx0p5bw/out/20270102T030408Z-9cdc6ee1/correction_plan.yaml',
+ 'correction_plan_sha256': '2b5eb87365bfb833e189e2825f6e6ce4cace3db497784e68a51f738fff492514',
+ 'run_id': '20270102T030408Z-9cdc6ee1',
+ 'written_by': '0.0.1.dev23+g10d5ab283.d20270101',
+ 'applied': [{'technical_artifact': 'control_column_offset',
+   'correction_table': 'corrections/control_column_offset.parquet',
+   'sha256': '1aee7aba90b2ca6920945b30b2443c10db0211c936ced454b327121b84fd4102'},
+  {'technical_artifact': 'tilt',
+   'correction_table': 'corrections/tilt.parquet',
+   'sha256': 'bcf272860133297f345c56eabc1a71d5bee5f0fa329fbe569ecdc67e2f4a98ab'}]}
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Single-cell equivalence: repeat each well 3 times as stand-in cells.</span>
+<span class="n">cells</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+<span class="n">corrected_cells</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">cells</span><span class="p">)</span>
+
+<span class="n">key</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">,</span> <span class="s2">"Metadata_Well"</span><span class="p">]</span>
+<span class="n">features</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">features</span>
+<span class="n">cell_medians</span> <span class="o">=</span> <span class="n">corrected_cells</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">key</span><span class="p">)[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">median</span><span class="p">()</span>
+<span class="n">wells</span> <span class="o">=</span> <span class="n">corrected</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="n">key</span><span class="p">)[</span><span class="n">features</span><span class="p">]</span>
+<span class="n">max_diff</span> <span class="o">=</span> <span class="nb">float</span><span class="p">((</span><span class="n">cell_medians</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">wells</span><span class="o">.</span><span class="n">index</span><span class="p">]</span> <span class="o">-</span> <span class="n">wells</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Max |median(corrected cells) - corrected well|: </span><span class="si">{</span><span class="n">max_diff</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Max |median(corrected cells) - corrected well|: 0.00e+00
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="did-it-work-visual-and-statistical-checks">
+<span id="5-did-it-work-visual-and-statistical-checks"></span><h2>5. Did it work? Visual and statistical checks<a class="headerlink" href="#did-it-work-visual-and-statistical-checks" title="Link to this heading">¶</a></h2>
+<p>We check the correction in three ways (note that <code class="docutils literal notranslate"><span class="pre">evidence_after</span></code> and <code class="docutils literal notranslate"><span class="pre">result.replicates</span></code> below are discovery-time diagnostics computed under the assumption that every proposed correction is approved, which matches our approved plan above):</p>
+<ol class="arabic simple">
+<li><p><strong>Plate heatmaps (plate <code class="docutils literal notranslate"><span class="pre">P00</span></code>)</strong>: Compare a representative feature before correction, the fitted additive shift, and the corrected plate.</p></li>
+<li><p><strong>Detection tests before vs. after</strong>: Confirm the permutation test statistics drop to the null mean (<span class="math notranslate nohighlight">\(p &gt; 0.01\)</span>).</p></li>
+<li><p><strong>Replicate similarity check (<code class="docutils literal notranslate"><span class="pre">result.replicates</span></code>)</strong>: Confirm spurious correlation between <em>different</em> compounds at the <em>same</em> position drops toward 0. Because each simulated layout holds distinct compounds and replicate plates keep the same positions, there are zero <code class="docutils literal notranslate"><span class="pre">replicates</span> <span class="pre">at</span> <span class="pre">other</span> <span class="pre">positions</span></code> pairs in this design, so cross-position biological-signal preservation is not directly measured here.</p></li>
+</ol>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Pick the feature with the largest fitted shift on plate P00 to visualize clearly.</span>
+<span class="n">plate_mask</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"P00"</span>
+<span class="n">before_p00</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">plate_mask</span><span class="p">]</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"Metadata_Well"</span><span class="p">)</span>
+<span class="n">after_p00</span> <span class="o">=</span> <span class="n">corrected</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">plate_mask</span><span class="p">]</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"Metadata_Well"</span><span class="p">)</span>
+<span class="n">shift_p00</span> <span class="o">=</span> <span class="n">after_p00</span><span class="p">[</span><span class="n">features</span><span class="p">]</span> <span class="o">-</span> <span class="n">before_p00</span><span class="p">[</span><span class="n">features</span><span class="p">]</span>
+<span class="n">top_feature</span> <span class="o">=</span> <span class="n">shift_p00</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_grid</span><span class="p">(</span><span class="n">series</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">8</span><span class="p">,</span> <span class="mi">12</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">well</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">series</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">grid</span><span class="p">[</span><span class="nb">ord</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">well</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span> <span class="o">-</span> <span class="nb">ord</span><span class="p">(</span><span class="s2">"A"</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">well</span><span class="p">)[</span><span class="mi">1</span><span class="p">:])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+    <span class="k">return</span> <span class="n">grid</span>
+
+
+<span class="n">g_before</span> <span class="o">=</span> <span class="n">to_grid</span><span class="p">(</span><span class="n">before_p00</span><span class="p">[</span><span class="n">top_feature</span><span class="p">]</span> <span class="o">-</span> <span class="n">before_p00</span><span class="p">[</span><span class="n">top_feature</span><span class="p">]</span><span class="o">.</span><span class="n">median</span><span class="p">())</span>
+<span class="n">g_shift</span> <span class="o">=</span> <span class="n">to_grid</span><span class="p">(</span><span class="n">shift_p00</span><span class="p">[</span><span class="n">top_feature</span><span class="p">])</span>
+<span class="n">g_after</span> <span class="o">=</span> <span class="n">to_grid</span><span class="p">(</span><span class="n">after_p00</span><span class="p">[</span><span class="n">top_feature</span><span class="p">]</span> <span class="o">-</span> <span class="n">after_p00</span><span class="p">[</span><span class="n">top_feature</span><span class="p">]</span><span class="o">.</span><span class="n">median</span><span class="p">())</span>
+<span class="n">vmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">g_before</span><span class="p">)))</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mf">3.2</span><span class="p">),</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+    <span class="n">axes</span><span class="p">,</span>
+    <span class="p">[</span><span class="n">g_before</span><span class="p">,</span> <span class="n">g_shift</span><span class="p">,</span> <span class="n">g_after</span><span class="p">],</span>
+    <span class="p">[</span><span class="sa">f</span><span class="s2">"Before (</span><span class="si">{</span><span class="n">top_feature</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span> <span class="s2">"Fitted shift"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"After (</span><span class="si">{</span><span class="n">top_feature</span><span class="si">}</span><span class="s2">)"</span><span class="p">],</span>
+    <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="n">im</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"coolwarm"</span><span class="p">,</span> <span class="n">vmin</span><span class="o">=-</span><span class="n">vmax</span><span class="p">,</span> <span class="n">vmax</span><span class="o">=</span><span class="n">vmax</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">))</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xticklabels</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_yticks</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">))</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_yticklabels</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="s2">"ABCDEFGH"</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Column"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Row"</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="p">,</span> <span class="n">shrink</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Centered original units"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/59b83489b66d4b8f6da762b753beb4d9a7f263cd2f0266bdad4b385b42bf2433.png" src="../_images/59b83489b66d4b8f6da762b753beb4d9a7f263cd2f0266bdad4b385b42bf2433.png" />
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Discovery-time post-correction diagnostics (assuming all proposed are approved)</span>
+<span class="n">applied_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span><span class="p">[</span><span class="s2">"technical_artifact"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">provenance</span><span class="p">[</span><span class="s2">"applied"</span><span class="p">]]</span>
+<span class="n">det_rows</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">applied_names</span><span class="p">:</span>
+    <span class="n">res</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">result</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">det_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"artifact"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+            <span class="s2">"before_stat"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">evidence</span><span class="o">.</span><span class="n">statistic</span><span class="p">,</span>
+            <span class="s2">"after_stat"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">evidence_after</span><span class="o">.</span><span class="n">statistic</span><span class="p">,</span>
+            <span class="s2">"null_mean"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">evidence</span><span class="o">.</span><span class="n">null_mean</span><span class="p">,</span>
+            <span class="s2">"before_p"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">evidence</span><span class="o">.</span><span class="n">p_value</span><span class="p">,</span>
+            <span class="s2">"after_p"</span><span class="p">:</span> <span class="n">res</span><span class="o">.</span><span class="n">evidence_after</span><span class="o">.</span><span class="n">p_value</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+<span class="n">det_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">det_rows</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">det_df</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">replicates</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="p">(</span><span class="n">ax1</span><span class="p">,</span> <span class="n">ax2</span><span class="p">)</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mf">3.4</span><span class="p">))</span>
+
+<span class="c1"># Left: detection test statistics before vs. after</span>
+<span class="n">x1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">det_df</span><span class="p">))</span>
+<span class="n">w</span> <span class="o">=</span> <span class="mf">0.28</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">x1</span> <span class="o">-</span> <span class="n">w</span><span class="p">,</span> <span class="n">det_df</span><span class="p">[</span><span class="s2">"before_stat"</span><span class="p">],</span> <span class="n">width</span><span class="o">=</span><span class="n">w</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Before"</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">det_df</span><span class="p">[</span><span class="s2">"after_stat"</span><span class="p">],</span> <span class="n">width</span><span class="o">=</span><span class="n">w</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"After"</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span>
+    <span class="n">x1</span> <span class="o">+</span> <span class="n">w</span><span class="p">,</span> <span class="n">det_df</span><span class="p">[</span><span class="s2">"null_mean"</span><span class="p">],</span> <span class="n">width</span><span class="o">=</span><span class="n">w</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Permutation null mean"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span>
+<span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">(</span><span class="n">x1</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_xticklabels</span><span class="p">(</span><span class="n">det_df</span><span class="p">[</span><span class="s2">"artifact"</span><span class="p">],</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Test statistic"</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Artifact detection before vs. after correction"</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+
+<span class="c1"># Right: replicate similarity check</span>
+<span class="n">rep</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">replicates</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s2">"median before"</span><span class="p">,</span> <span class="s2">"median after"</span><span class="p">])</span>
+<span class="n">x2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rep</span><span class="p">))</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">x2</span> <span class="o">-</span> <span class="mf">0.18</span><span class="p">,</span> <span class="n">rep</span><span class="p">[</span><span class="s2">"median before"</span><span class="p">],</span> <span class="n">width</span><span class="o">=</span><span class="mf">0.35</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Before"</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">x2</span> <span class="o">+</span> <span class="mf">0.18</span><span class="p">,</span> <span class="n">rep</span><span class="p">[</span><span class="s2">"median after"</span><span class="p">],</span> <span class="n">width</span><span class="o">=</span><span class="mf">0.35</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"After"</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"black"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.7</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">(</span><span class="n">x2</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">set_xticklabels</span><span class="p">(</span><span class="n">rep</span><span class="p">[</span><span class="s2">"pairs"</span><span class="p">],</span> <span class="n">rotation</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">ha</span><span class="o">=</span><span class="s2">"right"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Median pairwise correlation"</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Well-pair similarity before vs. after correction"</span><span class="p">)</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>artifact</th>
+      <th>before_stat</th>
+      <th>after_stat</th>
+      <th>null_mean</th>
+      <th>before_p</th>
+      <th>after_p</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>control_column_offset</td>
+      <td>0.107679</td>
+      <td>5.406556e-31</td>
+      <td>0.066476</td>
+      <td>0.001</td>
+      <td>1.0</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>tilt</td>
+      <td>0.439715</td>
+      <td>-8.317766e-02</td>
+      <td>-0.000385</td>
+      <td>0.001</td>
+      <td>1.0</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>pairs</th>
+      <th>count</th>
+      <th>median before</th>
+      <th>median after</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>replicates at other positions</td>
+      <td>0</td>
+      <td>NaN</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>replicates at the same position</td>
+      <td>256</td>
+      <td>0.355208</td>
+      <td>0.051590</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>other compounds at the same position</td>
+      <td>1536</td>
+      <td>0.243454</td>
+      <td>0.001424</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><img alt="../_images/d67cd63daafebc40fdd71fefb61d26dfb12bcbd3f9901f4c7d4bcfa388ff2f37.png" src="../_images/d67cd63daafebc40fdd71fefb61d26dfb12bcbd3f9901f4c7d4bcfa388ff2f37.png" />
+</div>
+</div>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="simulated_384_well.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Simulated 384-well experiment: interior controls and cell-count adjustment</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="../examples.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Examples</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2027, Way Science
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Simulated 96-well experiment: core usage walkthrough</a><ul>
+<li><a class="reference internal" href="#setup">Setup</a></li>
+<li><a class="reference internal" href="#inspect-platemaps-only">1. Inspect (platemaps only)</a></li>
+<li><a class="reference internal" href="#discover-test-fit-and-write-a-run-folder">2. Discover (test, fit, and write a run folder)</a></li>
+<li><a class="reference internal" href="#review-human-in-the-loop-plan-integrity">3. Review (human in the loop &amp; plan integrity)</a></li>
+<li><a class="reference internal" href="#apply-well-level-and-single-cell-profiles">4. Apply (well-level and single-cell profiles)</a></li>
+<li><a class="reference internal" href="#did-it-work-visual-and-statistical-checks">5. Did it work? Visual and statistical checks</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=0af00855"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    </body>
+</html>

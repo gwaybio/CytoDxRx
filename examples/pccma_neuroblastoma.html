@@ -1,0 +1,993 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Real plates: the cardiac validation plates" href="validation_plates.html"><link rel="prev" title="Public data: JUMP Cell Painting pilot (CPJUMP1 A549)" href="cpjump1_a549.html">
+        <link rel="prefetch" href="../_static/with-text-for-light-bg.svg" as="image">
+        <link rel="prefetch" href="../_static/with-text-for-dark-bg.svg" as="image">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>Case study: PCCMA neuroblastoma 384-well screen (CHP-134) - CytoDxRx</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">CytoDxRx</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo only-light" src="../_static/with-text-for-light-bg.svg" alt="Light Logo"/>
+    <img class="sidebar-logo only-dark" src="../_static/with-text-for-dark-bg.svg" alt="Dark Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Guide</span></p>
+<ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../examples.html">Examples</a><input aria-label="Toggle navigation of Examples" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="simulated_96_well.html">Simulated 96-well experiment: core usage walkthrough</a></li>
+<li class="toctree-l2"><a class="reference internal" href="simulated_384_well.html">Simulated 384-well experiment: interior controls and cell-count adjustment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation_plates.html">Real plates: the cardiac validation plates</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../inputs.html">Inputs and outputs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../scope.html">Scope</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts.html">Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../artifacts.html">Technical artifacts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../corrections.html">Corrections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../statistics.html">The statistics of CytoDxRx</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../benchmark.html">Benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../design.html">Plate design</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../plan-file.html">The correction plan file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../report.html">The report</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../correction-tables.html">Correction tables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../single-cells.html">Single cells and large files</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python-api.html">Python API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../invariants.html">Invariants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/examples/pccma_neuroblastoma.ipynb.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="case-study-pccma-neuroblastoma-384-well-screen-chp-134">
+<h1>Case study: PCCMA neuroblastoma 384-well screen (CHP-134)<a class="headerlink" href="#case-study-pccma-neuroblastoma-384-well-screen-chp-134" title="Link to this heading">¶</a></h1>
+<p>The <strong>PCCMA neuroblastoma Repurposing Hub screens</strong> (<code class="docutils literal notranslate"><span class="pre">CHP-134</span></code> and <code class="docutils literal notranslate"><span class="pre">SK-N-AS</span></code>, 384-well plates) were
+the original motivating datasets behind CytoDxRx’s correction methods (steps <strong>E3a</strong>, <strong>E3</strong>, and
+<strong>7</strong> of the PCCMA profiling pipeline).</p>
+<p>This notebook walks through the PCCMA design and compares two ways of running CytoDxRx on it:</p>
+<ol class="arabic simple">
+<li><p><strong>Default <code class="docutils literal notranslate"><span class="pre">discover_corrections</span></code> (design-safe):</strong> corrects only artifacts that are identifiable
+from the platemap without assuming most compounds are inactive (<code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code> and
+<code class="docutils literal notranslate"><span class="pre">tilt</span></code>), and refuses to propose <code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code> because DMSO sits only in the outer
+control columns (<code class="docutils literal notranslate"><span class="pre">col</span> <span class="pre">2</span></code> and <code class="docutils literal notranslate"><span class="pre">col</span> <span class="pre">23</span></code>).</p></li>
+<li><p><strong>Legacy PCCMA reproduction (<code class="docutils literal notranslate"><span class="pre">run_corrections</span></code>):</strong> shows the exact options that reproduce the
+original PCCMA pipeline (<code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code> with <code class="docutils literal notranslate"><span class="pre">reference=&quot;compounds&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">cell_count</span></code>
+with <code class="docutils literal notranslate"><span class="pre">mode=&quot;observed&quot;</span></code>), and explains the statistical assumptions each extra step relies on.</p></li>
+</ol>
+<blockquote>
+<div><p><strong>Data availability:</strong> If you have the private PCCMA repository locally, export
+<code class="docutils literal notranslate"><span class="pre">CYTODXRX_PCCMA_DIR=/path/to/pccma_repo1_screen_image_profiling</span></code> before running this notebook to
+execute on the real <strong>CHP-134</strong> screen. When <code class="docutils literal notranslate"><span class="pre">CYTODXRX_PCCMA_DIR</span></code> is not set, this notebook
+automatically generates a <strong>PCCMA CHP-134–calibrated 384-well screen</strong> using the empirical
+parameters from <code class="docutils literal notranslate"><span class="pre">docs/_static/calibration_parameters.csv</span></code> (<code class="docutils literal notranslate"><span class="pre">control_column=3.33</span></code>, <code class="docutils literal notranslate"><span class="pre">tilt=0.41</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cell_count=0.47</span></code>) so every cell runs reproducibly out of the box.</p>
+</div></blockquote>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_corrections</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">BarcodeColumns</span><span class="p">,</span>
+    <span class="n">PlatemapColumns</span><span class="p">,</span>
+    <span class="n">build_experiment_design</span><span class="p">,</span>
+    <span class="n">read_platemaps</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.discover</span><span class="w"> </span><span class="kn">import</span> <span class="n">discover_corrections</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment</span><span class="w"> </span><span class="kn">import</span> <span class="n">Experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_experiment_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.inspect_design</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_inspection</span><span class="p">,</span> <span class="n">inspect_experiment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plan.apply</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_correction_plan</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLATE_384</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.simulation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PlantedArtifacts</span><span class="p">,</span>
+    <span class="n">simulate_experiment</span><span class="p">,</span>
+    <span class="n">simulate_profiles</span><span class="p">,</span>
+    <span class="n">simulated_platemaps</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<section id="load-pccma-chp-134-or-fall-back-to-the-calibrated-384-well-simulation">
+<span id="1-load-pccma-chp-134-or-fall-back-to-the-calibrated-384-well-simulation"></span><h2>1. Load PCCMA CHP-134 (or fall back to the calibrated 384-well simulation)<a class="headerlink" href="#load-pccma-chp-134-or-fall-back-to-the-calibrated-384-well-simulation" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Plain English:</strong> The CHP-134 screen uses 384-well plates (<code class="docutils literal notranslate"><span class="pre">16</span> <span class="pre">×</span> <span class="pre">24</span></code>) with empty outer edge
+columns (<code class="docutils literal notranslate"><span class="pre">1</span></code> and <code class="docutils literal notranslate"><span class="pre">24</span></code>), DMSO controls exclusively in columns <code class="docutils literal notranslate"><span class="pre">2</span></code> and <code class="docutils literal notranslate"><span class="pre">23</span></code>, and Repurposing Hub
+compounds filling columns <code class="docutils literal notranslate"><span class="pre">3–22</span></code> across multiple plate layouts. From the calibration study
+(<code class="docutils literal notranslate"><span class="pre">docs/calibration.md</span></code>), CHP-134 has a very large control-column offset (<code class="docutils literal notranslate"><span class="pre">3.33</span></code> noise units), a
+moderate spatial tilt (<code class="docutils literal notranslate"><span class="pre">0.41</span></code>), and a cell-count slope (<code class="docutils literal notranslate"><span class="pre">0.47</span></code>).</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">pccma_env</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"CYTODXRX_PCCMA_DIR"</span><span class="p">)</span>
+<span class="n">pccma_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pccma_env</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="k">if</span> <span class="n">pccma_env</span> <span class="k">else</span> <span class="kc">None</span>
+<span class="n">use_real_pccma</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">pccma_dir</span> <span class="ow">and</span> <span class="p">(</span><span class="n">pccma_dir</span> <span class="o">/</span> <span class="s2">"CHP-134_repo1_screen"</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">())</span>
+
+<span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"cytodxrx_pccma_"</span><span class="p">))</span>
+
+<span class="k">if</span> <span class="n">use_real_pccma</span><span class="p">:</span>
+    <span class="k">assert</span> <span class="n">pccma_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">pccma_dir</span> <span class="o">/</span> <span class="s2">"CHP-134_repo1_screen"</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">"0.download_data"</span> <span class="o">/</span> <span class="s2">"metadata"</span>
+    <span class="n">bulk</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">"3.process_features"</span> <span class="o">/</span> <span class="s2">"data"</span> <span class="o">/</span> <span class="s2">"bulk_profiles"</span>
+    <span class="n">final</span> <span class="o">=</span> <span class="n">pccma_dir</span> <span class="o">/</span> <span class="s2">"final_bulk_profiles"</span> <span class="o">/</span> <span class="s2">"CHP-134"</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">bulk</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*_bulk_aggregated.parquet"</span><span class="p">))</span>
+
+    <span class="n">wells</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">]</span> <span class="o">=</span> <span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">regex</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">wells</span> <span class="o">=</span> <span class="n">wells</span><span class="p">[</span>
+        <span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Batch_Id"</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span> <span class="o">|</span> <span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Solvent"</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span>
+    <span class="p">]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">features</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">wells</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span>
+    <span class="n">finite</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">wells</span><span class="p">[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="nb">float</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">features</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span><span class="p">,</span> <span class="n">keep</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">finite</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="n">keep</span><span class="p">]</span>
+
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">final</span> <span class="o">/</span> <span class="s2">"CHP-134_repo1_screen_well_cell_counts.csv"</span><span class="p">)</span>
+    <span class="n">counts</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">counts</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">regex</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">([</span><span class="s2">"Metadata_Plate"</span><span class="p">,</span> <span class="s2">"Metadata_Well"</span><span class="p">])</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span>
+        <span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">,</span> <span class="s2">"Metadata_Well"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_arrays</span><span class="p">([</span><span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">],</span> <span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Well"</span><span class="p">]])</span>
+    <span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Cell_Count"</span><span class="p">]</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="s2">"n_cells"</span><span class="p">]</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+
+    <span class="n">bc_cols</span> <span class="o">=</span> <span class="n">BarcodeColumns</span><span class="p">(</span><span class="s2">"Plate Barcode"</span><span class="p">,</span> <span class="s2">"File Name"</span><span class="p">)</span>
+    <span class="n">barcodes</span><span class="p">,</span> <span class="n">platemaps</span> <span class="o">=</span> <span class="n">read_platemaps</span><span class="p">(</span>
+        <span class="n">metadata</span> <span class="o">/</span> <span class="s2">"barcode_platemap.csv"</span><span class="p">,</span> <span class="n">metadata</span><span class="p">,</span> <span class="n">bc_cols</span>
+    <span class="p">)</span>
+    <span class="n">barcodes</span><span class="p">[</span><span class="n">bc_cols</span><span class="o">.</span><span class="n">plate</span><span class="p">]</span> <span class="o">=</span> <span class="n">barcodes</span><span class="p">[</span><span class="n">bc_cols</span><span class="o">.</span><span class="n">plate</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">regex</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">design</span> <span class="o">=</span> <span class="n">build_experiment_design</span><span class="p">(</span>
+        <span class="n">barcodes</span><span class="p">,</span>
+        <span class="n">platemaps</span><span class="p">,</span>
+        <span class="mi">384</span><span class="p">,</span>
+        <span class="n">bc_cols</span><span class="p">,</span>
+        <span class="n">PlatemapColumns</span><span class="p">(</span><span class="s2">"Well_Position"</span><span class="p">,</span> <span class="s2">"Batch_Id"</span><span class="p">,</span> <span class="n">solvent</span><span class="o">=</span><span class="s2">"Solvent"</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">experiment</span> <span class="o">=</span> <span class="n">Experiment</span><span class="p">(</span><span class="n">PLATE_384</span><span class="p">,</span> <span class="n">design</span><span class="p">)</span>
+
+    <span class="c1"># Write clean experiment.yaml pointing at the normalized parquet &amp; platemaps</span>
+    <span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"platemaps"</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
+    <span class="n">barcodes</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"barcode_platemap.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">pm</span> <span class="ow">in</span> <span class="n">platemaps</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">pm</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"platemaps"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">keep_cols</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">,</span> <span class="s2">"Metadata_Well"</span><span class="p">,</span> <span class="s2">"Metadata_Cell_Count"</span><span class="p">,</span> <span class="o">*</span><span class="n">features</span><span class="p">]</span>
+    <span class="n">wells</span><span class="p">[</span><span class="n">keep_cols</span><span class="p">]</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"profiles.parquet"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">exp_cfg</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"cytodxrx_experiment"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="s2">"plate_format"</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span>
+        <span class="s2">"barcode_file"</span><span class="p">:</span> <span class="s2">"barcode_platemap.csv"</span><span class="p">,</span>
+        <span class="s2">"platemap_dir"</span><span class="p">:</span> <span class="s2">"platemaps"</span><span class="p">,</span>
+        <span class="s2">"barcode_columns"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"plate"</span><span class="p">:</span> <span class="s2">"Plate Barcode"</span><span class="p">,</span> <span class="s2">"platemap"</span><span class="p">:</span> <span class="s2">"File Name"</span><span class="p">},</span>
+        <span class="s2">"platemap_columns"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"well"</span><span class="p">:</span> <span class="s2">"Well_Position"</span><span class="p">,</span>
+            <span class="s2">"compound"</span><span class="p">:</span> <span class="s2">"Batch_Id"</span><span class="p">,</span>
+            <span class="s2">"solvent"</span><span class="p">:</span> <span class="s2">"Solvent"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"profiles"</span><span class="p">:</span> <span class="s2">"profiles.parquet"</span><span class="p">,</span>
+        <span class="s2">"cell_count_column"</span><span class="p">:</span> <span class="s2">"Metadata_Cell_Count"</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">mode_label</span> <span class="o">=</span> <span class="s2">"Real PCCMA CHP-134 screen"</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="c1"># Calibrated to docs/_static/calibration_parameters.csv (pccma CHP-134 row)</span>
+    <span class="n">barcodes</span><span class="p">,</span> <span class="n">platemaps</span> <span class="o">=</span> <span class="n">simulated_platemaps</span><span class="p">(</span>
+        <span class="n">plate_format</span><span class="o">=</span><span class="n">PLATE_384</span><span class="p">,</span>
+        <span class="n">n_layouts</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+        <span class="n">plates_per_layout</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="n">interior_controls</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>  <span class="c1"># PCCMA has DMSO only in columns 2 and 23</span>
+        <span class="n">seed</span><span class="o">=</span><span class="mi">134</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">experiment</span> <span class="o">=</span> <span class="n">simulate_experiment</span><span class="p">(</span>
+        <span class="n">plate_format</span><span class="o">=</span><span class="n">PLATE_384</span><span class="p">,</span>
+        <span class="n">n_layouts</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+        <span class="n">plates_per_layout</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="n">interior_controls</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">seed</span><span class="o">=</span><span class="mi">134</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">planted</span> <span class="o">=</span> <span class="n">PlantedArtifacts</span><span class="p">(</span>
+        <span class="n">control_column_offset</span><span class="o">=</span><span class="mf">3.33</span><span class="p">,</span>
+        <span class="n">control_interior_offset</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">tilt</span><span class="o">=</span><span class="mf">0.41</span><span class="p">,</span>
+        <span class="n">cell_count</span><span class="o">=</span><span class="mf">0.47</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">sim</span> <span class="o">=</span> <span class="n">simulate_profiles</span><span class="p">(</span>
+        <span class="n">experiment</span><span class="p">,</span>
+        <span class="n">planted</span><span class="p">,</span>
+        <span class="n">n_features</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+        <span class="n">seed</span><span class="o">=</span><span class="mi">134</span><span class="p">,</span>
+        <span class="n">active_fraction</span><span class="o">=</span><span class="mf">0.59</span><span class="p">,</span>
+        <span class="n">effect_size</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">compound_noise</span><span class="o">=</span><span class="mf">0.73</span><span class="p">,</span>
+        <span class="n">noise_growth</span><span class="o">=</span><span class="mf">0.84</span><span class="p">,</span>
+        <span class="n">log_count_sd</span><span class="o">=</span><span class="mf">0.30</span><span class="p">,</span>
+        <span class="n">plate_scale_sd</span><span class="o">=</span><span class="mf">0.61</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">wells</span> <span class="o">=</span> <span class="n">sim</span><span class="o">.</span><span class="n">profiles</span>
+    <span class="n">features</span> <span class="o">=</span> <span class="n">sim</span><span class="o">.</span><span class="n">features</span>
+
+    <span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"platemaps"</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
+    <span class="n">barcodes</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"barcode_platemap.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">pm</span> <span class="ow">in</span> <span class="n">platemaps</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">pm</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"platemaps"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">wells</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"profiles.parquet"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">exp_cfg</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"cytodxrx_experiment"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="s2">"plate_format"</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span>
+        <span class="s2">"barcode_file"</span><span class="p">:</span> <span class="s2">"barcode_platemap.csv"</span><span class="p">,</span>
+        <span class="s2">"platemap_dir"</span><span class="p">:</span> <span class="s2">"platemaps"</span><span class="p">,</span>
+        <span class="s2">"barcode_columns"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"plate"</span><span class="p">:</span> <span class="s2">"plate"</span><span class="p">,</span> <span class="s2">"platemap"</span><span class="p">:</span> <span class="s2">"map"</span><span class="p">},</span>
+        <span class="s2">"platemap_columns"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"well"</span><span class="p">:</span> <span class="s2">"well"</span><span class="p">,</span>
+            <span class="s2">"compound"</span><span class="p">:</span> <span class="s2">"compound"</span><span class="p">,</span>
+            <span class="s2">"solvent"</span><span class="p">:</span> <span class="s2">"solvent"</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"profiles"</span><span class="p">:</span> <span class="s2">"profiles.parquet"</span><span class="p">,</span>
+        <span class="s2">"cell_count_column"</span><span class="p">:</span> <span class="s2">"Metadata_Cell_Count"</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">mode_label</span> <span class="o">=</span> <span class="s2">"PCCMA CHP-134-calibrated 384-well simulation"</span>
+
+<span class="n">exp_path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"experiment.yaml"</span>
+<span class="n">exp_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">exp_cfg</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+<span class="n">experiment_file</span> <span class="o">=</span> <span class="n">read_experiment_file</span><span class="p">(</span><span class="n">exp_path</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Mode: </span><span class="si">{</span><span class="n">mode_label</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"Wells: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">wells</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> | Features: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">features</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+    <span class="sa">f</span><span class="s2">"| Plates: </span><span class="si">{</span><span class="n">wells</span><span class="p">[</span><span class="s1">'Metadata_Plate'</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Mode: PCCMA CHP-134-calibrated 384-well simulation
+Wells: 2,816 | Features: 30 | Plates: 8
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="inspect-the-pccma-platemap-design">
+<span id="2-inspect-the-pccma-platemap-design"></span><h2>2. Inspect the PCCMA platemap design<a class="headerlink" href="#inspect-the-pccma-platemap-design" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Plain English:</strong> Notice what <code class="docutils literal notranslate"><span class="pre">inspect_experiment</span></code> flags immediately:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code> is <strong><code class="docutils literal notranslate"><span class="pre">by_design</span></code></strong> — columns 2 and 23 both hold DMSO, so any systematic
+shift between them is unambiguously technical.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tilt</span></code> is <strong><code class="docutils literal notranslate"><span class="pre">under_assumption</span></code></strong> — multiple layouts place compounds at independent positions,
+separating the <span class="math notranslate nohighlight">\(16 \times 24\)</span> spatial gradient from compound biology under the assumption that
+compound assignment is independent of well position across layouts.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code> is <strong><code class="docutils literal notranslate"><span class="pre">not_identifiable</span></code></strong> — because no DMSO wells sit inside columns
+3–22, any difference between the outer DMSO columns and the interior compound columns is
+confounded with the average effect of the compounds themselves.</p></li>
+</ul>
+</li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">inspection</span> <span class="o">=</span> <span class="n">inspect_experiment</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">describe_inspection</span><span class="p">(</span><span class="n">inspection</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>8 plates of 16 x 24 wells, 4 platemaps, 4 plate layouts
+1280 compounds, 1280 at one well position
+
+position effect            grade
+control_column_offset      by_design
+control_interior_offset    not_identifiable
+tilt                       under_assumption
+row_parity                 by_design
+column_parity              by_design
+edge                       by_design
+row_effect                 by_design
+column_effect              not_identifiable
+quadrant                   by_design
+local_spatial              not_identifiable
+
+control wells differ in: nothing
+plate layouts in identifier order: none
+plate layouts with fewer than 16 controls among the compounds: 1, 2, 3, 4
+plates with fewer than 48 control wells: 8 of 8
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="run-design-safe-discover-corrections">
+<span id="3-run-design-safe-discover_corrections"></span><h2>3. Run design-safe <code class="docutils literal notranslate"><span class="pre">discover_corrections</span></code><a class="headerlink" href="#run-design-safe-discover-corrections" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Plain English:</strong> By default, <code class="docutils literal notranslate"><span class="pre">discover_corrections</span></code> tests and fits only the identifiable
+artifacts (<code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code> and <code class="docutils literal notranslate"><span class="pre">tilt</span></code>), leaving <code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code> untouched and
+<code class="docutils literal notranslate"><span class="pre">cell_count_adjustment</span></code> at <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p></li>
+<li><p><strong>Statistical detail:</strong></p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code> applies Bolstad et al. (2003) rank-averaged quantile matching across
+columns 2 and 23 on each plate, removing the ~3.3 noise-unit column offset without shifting the
+compound interior.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tilt</span></code> fits the shared <span class="math notranslate nohighlight">\(16 \times 24\)</span> row-plus-column map via median backfitting (Tukey 1977),
+computes leave-one-layout-out amplitudes, and shrinks noisy layout amplitudes toward the
+cross-layout mean via DerSimonian–Laird (1986) empirical Bayes.</p></li>
+</ul>
+</li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">out_dir</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"discover_out"</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">discover_corrections</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span>
+
+<span class="n">summary</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">entries</span><span class="p">:</span>
+    <span class="n">ev</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">evidence</span>
+    <span class="n">res_obj</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">result</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span>
+        <span class="ow">in</span> <span class="p">{</span><span class="n">r</span><span class="o">.</span><span class="n">technical_artifact</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">run</span><span class="o">.</span><span class="n">results</span><span class="p">}</span>
+        <span class="k">else</span> <span class="kc">None</span>
+    <span class="p">)</span>
+    <span class="n">after</span> <span class="o">=</span> <span class="n">res_obj</span><span class="o">.</span><span class="n">evidence_after</span> <span class="k">if</span> <span class="n">res_obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"artifact"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">technical_artifact</span><span class="p">,</span>
+            <span class="s2">"identifiability"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">identifiability</span><span class="p">,</span>
+            <span class="s2">"status"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+            <span class="s2">"found"</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">found</span><span class="p">,</span>
+            <span class="s2">"stat_before"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">ev</span><span class="p">[</span><span class="s2">"statistic"</span><span class="p">],</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">ev</span><span class="p">[</span><span class="s2">"tested"</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">"p_before"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">ev</span><span class="p">[</span><span class="s2">"p_value"</span><span class="p">],</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="n">ev</span><span class="p">[</span><span class="s2">"tested"</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">"stat_after"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">after</span><span class="o">.</span><span class="n">statistic</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">after</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">"p_after"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">after</span><span class="o">.</span><span class="n">p_value</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="n">after</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>artifact</th>
+      <th>identifiability</th>
+      <th>status</th>
+      <th>found</th>
+      <th>stat_before</th>
+      <th>p_before</th>
+      <th>stat_after</th>
+      <th>p_after</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>control_column_offset</td>
+      <td>by_design</td>
+      <td>proposed</td>
+      <td>True</td>
+      <td>0.488</td>
+      <td>0.001</td>
+      <td>0.000</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>control_interior_offset</td>
+      <td>not_identifiable</td>
+      <td>rejected</td>
+      <td>False</td>
+      <td>NaN</td>
+      <td>NaN</td>
+      <td>0.000</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>cell_count</td>
+      <td>under_assumption</td>
+      <td>rejected</td>
+      <td>True</td>
+      <td>0.032</td>
+      <td>0.001</td>
+      <td>0.036</td>
+      <td>0.001</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>tilt</td>
+      <td>under_assumption</td>
+      <td>proposed</td>
+      <td>True</td>
+      <td>0.396</td>
+      <td>0.001</td>
+      <td>-0.069</td>
+      <td>1.000</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+</section>
+<section id="visualize-the-pccma-control-column-offset-and-1624-tilt-correction">
+<span id="4-visualize-the-pccma-control-column-offset-and-1624-tilt-correction"></span><h2>4. Visualize the PCCMA control-column offset and 16×24 tilt correction<a class="headerlink" href="#visualize-the-pccma-control-column-offset-and-1624-tilt-correction" title="Link to this heading">¶</a></h2>
+<p>In the PCCMA screens, the dominant visual signature is the stark contrast between outer DMSO
+column 2 and outer DMSO column 23 (~3.3 noise units in CHP-134), superimposed on a smoother
+row-plus-column spatial tilt. Let’s plot the column medians across columns 2–23 before and after
+applying the approved plan, alongside the 16×24 plate heatmaps for the first plate.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plan_path</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">plan_path</span>
+<span class="n">plan_data</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">plan_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+<span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan_data</span><span class="p">[</span><span class="s2">"entries"</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"proposed"</span><span class="p">:</span>
+        <span class="n">entry</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"approved"</span>
+        <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"identifiability"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"under_assumption"</span><span class="p">:</span>
+            <span class="n">entry</span><span class="p">[</span><span class="s2">"acknowledged_assumptions"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">plan_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">plan_data</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+
+<span class="n">corrected</span><span class="p">,</span> <span class="n">provenance</span> <span class="o">=</span> <span class="n">apply_correction_plan</span><span class="p">(</span><span class="n">plan_path</span><span class="p">,</span> <span class="n">wells</span><span class="p">)</span>
+
+<span class="n">plate0</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">wells</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">feat</span> <span class="o">=</span> <span class="n">features</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plate_grid_384</span><span class="p">(</span><span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">plate</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">col</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">16</span><span class="p">,</span> <span class="mi">24</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="n">sub</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"Metadata_Plate"</span><span class="p">]</span> <span class="o">==</span> <span class="n">plate</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">well</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sub</span><span class="p">[</span><span class="s2">"Metadata_Well"</span><span class="p">],</span> <span class="n">sub</span><span class="p">[</span><span class="n">col</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="nb">ord</span><span class="p">(</span><span class="n">well</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">-</span> <span class="nb">ord</span><span class="p">(</span><span class="s2">"A"</span><span class="p">)</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">well</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">grid</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="n">val</span>
+    <span class="k">return</span> <span class="n">grid</span>
+
+
+<span class="n">before_g</span> <span class="o">=</span> <span class="n">plate_grid_384</span><span class="p">(</span><span class="n">wells</span><span class="p">,</span> <span class="n">plate0</span><span class="p">,</span> <span class="n">feat</span><span class="p">)</span>
+<span class="n">after_g</span> <span class="o">=</span> <span class="n">plate_grid_384</span><span class="p">(</span><span class="n">corrected</span><span class="p">,</span> <span class="n">plate0</span><span class="p">,</span> <span class="n">feat</span><span class="p">)</span>
+<span class="n">shift_g</span> <span class="o">=</span> <span class="n">after_g</span> <span class="o">-</span> <span class="n">before_g</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">3.8</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">120</span><span class="p">,</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">vmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanpercentile</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">before_g</span><span class="p">),</span> <span class="mi">98</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">g</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+    <span class="n">axes</span><span class="p">,</span>
+    <span class="p">[</span>
+        <span class="p">(</span><span class="sa">f</span><span class="s2">"Before (</span><span class="si">{</span><span class="n">plate0</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">feat</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span> <span class="n">before_g</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"Applied shift (col offset + tilt)"</span><span class="p">,</span> <span class="n">shift_g</span><span class="p">),</span>
+        <span class="p">(</span><span class="sa">f</span><span class="s2">"After (</span><span class="si">{</span><span class="n">plate0</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">feat</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span> <span class="n">after_g</span><span class="p">),</span>
+    <span class="p">],</span>
+    <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="n">im</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"RdBu_r"</span><span class="p">,</span> <span class="n">vmin</span><span class="o">=-</span><span class="n">vmax</span><span class="p">,</span> <span class="n">vmax</span><span class="o">=</span><span class="n">vmax</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Column (1-24)"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">22</span><span class="p">,</span> <span class="mi">23</span><span class="p">])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xticklabels</span><span class="p">([</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">,</span> <span class="s2">"8"</span><span class="p">,</span> <span class="s2">"16"</span><span class="p">,</span> <span class="s2">"23"</span><span class="p">,</span> <span class="s2">"24"</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Row (A-P)"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_yticks</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">15</span><span class="p">])</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_yticklabels</span><span class="p">([</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"F"</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">,</span> <span class="s2">"P"</span><span class="p">])</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">shrink</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Feature value"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/1985625a62e302b37f1e62140e49638ce177eaf104b124a27af2faea0d27dd43.png" src="../_images/1985625a62e302b37f1e62140e49638ce177eaf104b124a27af2faea0d27dd43.png" />
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Column-median profile across columns 2-23 on plate0, highlighting DMSO col 2 vs col 23</span>
+<span class="n">cols_1based</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">24</span><span class="p">)</span>
+<span class="n">before_col_med</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmedian</span><span class="p">(</span><span class="n">before_g</span><span class="p">[:,</span> <span class="n">c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cols_1based</span><span class="p">]</span>
+<span class="n">after_col_med</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmedian</span><span class="p">(</span><span class="n">after_g</span><span class="p">[:,</span> <span class="n">c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cols_1based</span><span class="p">]</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mf">3.6</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">cols_1based</span><span class="p">,</span> <span class="n">before_col_med</span><span class="p">,</span> <span class="s2">"o-"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Before correction"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#d62728"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+    <span class="n">cols_1based</span><span class="p">,</span>
+    <span class="n">after_col_med</span><span class="p">,</span>
+    <span class="s2">"s-"</span><span class="p">,</span>
+    <span class="n">label</span><span class="o">=</span><span class="s2">"After CytoDxRx (col offset + tilt)"</span><span class="p">,</span>
+    <span class="n">color</span><span class="o">=</span><span class="s2">"#1f77b4"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axvspan</span><span class="p">(</span><span class="mf">1.6</span><span class="p">,</span> <span class="mf">2.4</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.15</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Outer DMSO columns (2 &amp; 23)"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axvspan</span><span class="p">(</span><span class="mf">22.6</span><span class="p">,</span> <span class="mf">23.4</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.15</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">(</span><span class="n">cols_1based</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Plate column"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Column median (</span><span class="si">{</span><span class="n">feat</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Column-median profile on </span><span class="si">{</span><span class="n">plate0</span><span class="si">}</span><span class="s2">: outer DMSO offset removed"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="s2">"best"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/020a35c899a871fe886f138d5eed454ca0cb0697a16bc714d3b7d1b3bcb6bac7.png" src="../_images/020a35c899a871fe886f138d5eed454ca0cb0697a16bc714d3b7d1b3bcb6bac7.png" />
+</div>
+</div>
+</section>
+<section id="comparing-against-the-legacy-pccma-pipeline-steps-e3a-e3-7">
+<span id="5-comparing-against-the-legacy-pccma-pipeline-steps-e3a-e3-7"></span><h2>5. Comparing against the legacy PCCMA pipeline (steps E3a, E3, 7)<a class="headerlink" href="#comparing-against-the-legacy-pccma-pipeline-steps-e3a-e3-7" title="Link to this heading">¶</a></h2>
+<p>In the original PCCMA neuroblastoma pipeline, four sequential corrections were applied:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Legacy PCCMA step</p></th>
+<th class="head text-left"><p>CytoDxRx correction &amp; option</p></th>
+<th class="head text-left"><p>Statistical assumption</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong>Step E3a</strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code></p></td>
+<td class="text-left"><p>None beyond DMSO in both outer columns (<strong><code class="docutils literal notranslate"><span class="pre">by_design</span></code></strong>)</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Step E3</strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code> (<code class="docutils literal notranslate"><span class="pre">reference=&quot;compounds&quot;</span></code>)</p></td>
+<td class="text-left"><p>Assumes most compounds are inactive so outer DMSO can be quantile-matched onto interior compound wells (<strong>never used by <code class="docutils literal notranslate"><span class="pre">discover</span></code></strong>)</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>Step 7</strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">cell_count</span></code> (<code class="docutils literal notranslate"><span class="pre">mode=&quot;observed&quot;</span></code>)</p></td>
+<td class="text-left"><p>Regresses every well on its own log cell count, which removes any part of a compound’s biology that acts through cell number</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Spatial tilt</strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">tilt</span></code></p></td>
+<td class="text-left"><p>Multiple layouts with independent compound placements (<strong><code class="docutils literal notranslate"><span class="pre">under_assumption</span></code></strong>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Below we run the exact legacy PCCMA configuration via <code class="docutils literal notranslate"><span class="pre">run_corrections</span></code> (the same API exercised by
+<code class="docutils literal notranslate"><span class="pre">tests/test_equivalence_pccma.py</span></code>) and compare its total shift magnitude against the design-safe
+<code class="docutils literal notranslate"><span class="pre">discover</span></code> run.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">legacy_run</span> <span class="o">=</span> <span class="n">run_corrections</span><span class="p">(</span>
+    <span class="n">wells</span><span class="p">,</span>
+    <span class="n">experiment</span><span class="p">,</span>
+    <span class="n">features</span><span class="p">,</span>
+    <span class="p">[</span><span class="s2">"control_column_offset"</span><span class="p">,</span> <span class="s2">"control_interior_offset"</span><span class="p">,</span> <span class="s2">"cell_count"</span><span class="p">,</span> <span class="s2">"tilt"</span><span class="p">],</span>
+    <span class="n">cell_count_column</span><span class="o">=</span><span class="s2">"Metadata_Cell_Count"</span><span class="p">,</span>
+    <span class="n">apply_when</span><span class="o">=</span><span class="k">lambda</span> <span class="n">_name</span><span class="p">,</span> <span class="n">_evidence</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">correction_options</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"cell_count"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"observed"</span><span class="p">},</span>
+        <span class="s2">"control_interior_offset"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"compounds"</span><span class="p">},</span>
+        <span class="s2">"tilt"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"compound_pattern"</span><span class="p">:</span> <span class="sa">r</span><span class="s2">"^(BRD-[A-Za-z]\d+)"</span><span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"control_column_offset"</span><span class="p">,</span> <span class="s2">"control_interior_offset"</span><span class="p">,</span> <span class="s2">"cell_count"</span><span class="p">,</span> <span class="s2">"tilt"</span><span class="p">]:</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="n">legacy_run</span><span class="o">.</span><span class="n">result</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">rms</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">shift</span><span class="o">**</span><span class="mi">2</span><span class="p">)))</span>
+    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"step"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+            <span class="s2">"applied"</span><span class="p">:</span> <span class="n">step</span><span class="o">.</span><span class="n">applied</span><span class="p">,</span>
+            <span class="s2">"statistic"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">evidence</span><span class="o">.</span><span class="n">statistic</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+            <span class="s2">"p_value"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">evidence</span><span class="o">.</span><span class="n">p_value</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+            <span class="s2">"shift_rms"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">rms</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+            <span class="s2">"used_by_discover"</span><span class="p">:</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"control_column_offset"</span><span class="p">,</span> <span class="s2">"tilt"</span><span class="p">},</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>step</th>
+      <th>applied</th>
+      <th>statistic</th>
+      <th>p_value</th>
+      <th>shift_rms</th>
+      <th>used_by_discover</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>control_column_offset</td>
+      <td>True</td>
+      <td>0.488</td>
+      <td>0.001</td>
+      <td>0.6375</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>control_interior_offset</td>
+      <td>True</td>
+      <td>0.014</td>
+      <td>0.001</td>
+      <td>0.5720</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>cell_count</td>
+      <td>True</td>
+      <td>0.030</td>
+      <td>0.001</td>
+      <td>0.2749</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>tilt</td>
+      <td>True</td>
+      <td>0.383</td>
+      <td>0.001</td>
+      <td>0.6123</td>
+      <td>True</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+</section>
+<section id="takeaways">
+<span id="6-takeaways"></span><h2>6. Takeaways<a class="headerlink" href="#takeaways" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Why CytoDxRx defaults differ from legacy PCCMA:</strong> On a 384-well screen without interior DMSO
+controls, <code class="docutils literal notranslate"><span class="pre">discover</span></code> removes the unambiguous <code class="docutils literal notranslate"><span class="pre">control_column_offset</span></code> and <code class="docutils literal notranslate"><span class="pre">tilt</span></code> artifacts while
+refusing to map outer DMSO columns onto compound wells (<code class="docutils literal notranslate"><span class="pre">reference=&quot;compounds&quot;</span></code>) or regress out
+biological cell-count changes (<code class="docutils literal notranslate"><span class="pre">mode=&quot;observed&quot;</span></code>).</p></li>
+<li><p><strong>How to unlock every step safely on future 384-well screens:</strong> Scatter 16+ interior DMSO wells
+among the compounds (as shown in the <a class="reference internal" href="simulated_384_well.html"><span class="std std-doc">384-well walkthrough</span></a>) so
+<code class="docutils literal notranslate"><span class="pre">control_interior_offset</span></code> becomes <code class="docutils literal notranslate"><span class="pre">by_design</span></code> identifiable, and use
+<code class="docutils literal notranslate"><span class="pre">cell_count_adjustment:</span> <span class="pre">technical</span></code> to remove confluence effects from replicate variation only.</p></li>
+</ul>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="validation_plates.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Real plates: the cardiac validation plates</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="cpjump1_a549.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2027, Way Science
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a><ul>
+<li><a class="reference internal" href="#load-pccma-chp-134-or-fall-back-to-the-calibrated-384-well-simulation">1. Load PCCMA CHP-134 (or fall back to the calibrated 384-well simulation)</a></li>
+<li><a class="reference internal" href="#inspect-the-pccma-platemap-design">2. Inspect the PCCMA platemap design</a></li>
+<li><a class="reference internal" href="#run-design-safe-discover-corrections">3. Run design-safe <code class="docutils literal notranslate"><span class="pre">discover_corrections</span></code></a></li>
+<li><a class="reference internal" href="#visualize-the-pccma-control-column-offset-and-1624-tilt-correction">4. Visualize the PCCMA control-column offset and 16×24 tilt correction</a></li>
+<li><a class="reference internal" href="#comparing-against-the-legacy-pccma-pipeline-steps-e3a-e3-7">5. Comparing against the legacy PCCMA pipeline (steps E3a, E3, 7)</a></li>
+<li><a class="reference internal" href="#takeaways">6. Takeaways</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=0af00855"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    </body>
+</html>
