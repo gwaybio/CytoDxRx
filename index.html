@@ -276,9 +276,9 @@ Anything confounded with biology is reported, never silently adjusted.</p>
 <hr class="docutils" />
 <section id="where-it-fits-in-the-cytomining-pipeline">
 <h2>Where it fits in the cytomining pipeline<a class="headerlink" href="#where-it-fits-in-the-cytomining-pipeline" title="Link to this heading">¶</a></h2>
-<p>CytoDxRx sits inside the <a class="reference external" href="https://github.com/cytomining/pycytominer">pycytominer</a> profiling workflow — <strong>after</strong> feature extraction, <a class="reference external" href="https://github.com/cytomining/CytoTable">CytoTable</a> harmonization, <a class="reference external" href="https://github.com/WayScience/coSMicQC">coSMicQC</a> single-cell QC, and well aggregation, and <strong>before</strong> plate normalization and feature selection.</p>
+<p>CytoDxRx sits inside the <a class="reference external" href="https://github.com/cytomining/pycytominer">pycytominer</a> profiling workflow — <strong>after</strong> feature extraction, <a class="reference external" href="https://github.com/cytomining/CytoTable">CytoTable</a> harmonization, <a class="reference external" href="https://github.com/WayScience/coSMicQC">coSMicQC</a> single-cell QC, well aggregation, and multi-plate feature hygiene (<code class="docutils literal notranslate"><span class="pre">drop_na_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">blocklist</span></code>, <code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>), and <strong>before</strong> plate normalization and statistical feature selection (<code class="docutils literal notranslate"><span class="pre">variance_threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">correlation_threshold</span></code>).</p>
 <p><img alt="CytoDxRx in the cytomining pipeline" src="_images/fig1_cytomining_pipeline.png" /></p>
-<p>Corrections are fitted on <strong>un-normalized well-level profiles</strong> as one constant additive shift per <code class="docutils literal notranslate"><span class="pre">(Plate,</span> <span class="pre">Well,</span> <span class="pre">Feature)</span></code> in original units.
+<p>CytoDxRx operates across a <strong>multi-plate, multi-layout screen</strong> on <strong>un-normalized well-level profiles</strong>, fitting one constant additive shift per <code class="docutils literal notranslate"><span class="pre">(Plate,</span> <span class="pre">Well,</span> <span class="pre">Feature)</span></code> in original units.
 Because every cell in a well receives the same shift, the same approved plan applies identically to <strong>well-level or single-cell Parquet files</strong>, guaranteeing exact median equivariance (<code class="docutils literal notranslate"><span class="pre">median(x</span> <span class="pre">+</span> <span class="pre">Δ)</span> <span class="pre">=</span> <span class="pre">median(x)</span> <span class="pre">+</span> <span class="pre">Δ</span></code>).</p>
 </section>
 <section id="how-it-works">
@@ -506,7 +506,7 @@ BSD 3-Clause; see <a class="reference external" href="https://github.com/WayScie
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=311ebb34"></script>
+</div><script src="_static/documentation_options.js?v=e3abc320"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

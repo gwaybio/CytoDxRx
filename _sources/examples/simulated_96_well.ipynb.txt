@@ -20,10 +20,10 @@
    "id": "7a9e9f1f",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:07.667138Z",
-     "iopub.status.busy": "2027-01-02T03:04:07.666985Z",
-     "iopub.status.idle": "2027-01-02T03:04:08.432441Z",
-     "shell.execute_reply": "2027-01-02T03:04:08.431829Z"
+     "iopub.execute_input": "2027-01-02T11:53:07.226147Z",
+     "iopub.status.busy": "2027-01-02T11:53:07.226034Z",
+     "iopub.status.idle": "2027-01-02T11:53:08.044207Z",
+     "shell.execute_reply": "2027-01-02T11:53:08.043534Z"
     }
    },
    "outputs": [
@@ -67,6 +67,74 @@
   },
   {
    "cell_type": "markdown",
+   "id": "34a8f994",
+   "metadata": {},
+   "source": [
+    "### Pre-CytoDxRx multi-plate feature hygiene (`drop_na_columns`, `blocklist`, `frequency_threshold`)\n",
+    "\n",
+    "Before running `discover_corrections`, we apply a lightweight hygiene filter **once across all plates concatenated** (multi-plate screen level, not per plate, so every plate and layout keeps an identical feature set):\n",
+    "\n",
+    "- `drop_na_columns`: drops columns with missing values;\n",
+    "- `blocklist`: drops pycytominer's precompiled list of noisy CellProfiler features (`blocklist_features.txt`);\n",
+    "- `frequency_threshold`: drops near-constant / single-value-dominated features that would otherwise produce zero-MAD or unstable plate scales.\n",
+    "\n",
+    "Statistical feature selection (`variance_threshold`, `correlation_threshold`) is intentionally deferred until **after** CytoDxRx and plate normalization so plate gradients do not induce spurious feature-feature correlations or inflate variance. Non-morphology columns (pixel coordinates, object numbers, parent IDs) should be prefixed with `Metadata_` or excluded by schema before profiling and should not be adjusted by CytoDxRx."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "f92b3864",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2027-01-02T11:53:08.045554Z",
+     "iopub.status.busy": "2027-01-02T11:53:08.045449Z",
+     "iopub.status.idle": "2027-01-02T11:53:08.288244Z",
+     "shell.execute_reply": "2027-01-02T11:53:08.287740Z"
+    }
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Pre-CytoDxRx hygiene (pycytominer.feature_select): 30 -> 30 features (dropped 0)\n"
+     ]
+    }
+   ],
+   "source": [
+    "_pf_path = folder / \"profiles.parquet\"\n",
+    "_pf_df = pd.read_parquet(_pf_path)\n",
+    "_pf_feats = [c for c in _pf_df.columns if not c.startswith(\"Metadata_\")]\n",
+    "try:\n",
+    "    import pycytominer\n",
+    "\n",
+    "    _pf_clean = pycytominer.feature_select(\n",
+    "        _pf_df,\n",
+    "        features=_pf_feats,\n",
+    "        operation=[\"drop_na_columns\", \"blocklist\", \"frequency_threshold\"],\n",
+    "    )\n",
+    "    _pf_backend = \"pycytominer.feature_select\"\n",
+    "except ImportError:\n",
+    "    _pf_keep = [\n",
+    "        c\n",
+    "        for c in _pf_feats\n",
+    "        if _pf_df[c].notna().all() and _pf_df[c].nunique(dropna=True) > 1\n",
+    "    ]\n",
+    "    _pf_meta = [c for c in _pf_df.columns if c.startswith(\"Metadata_\")]\n",
+    "    _pf_clean = _pf_df[_pf_meta + _pf_keep]\n",
+    "    _pf_backend = \"fallback (install pycytominer for blocklist)\"\n",
+    "_pf_clean.to_parquet(_pf_path, index=False)\n",
+    "_pf_kept = [c for c in _pf_clean.columns if not c.startswith(\"Metadata_\")]\n",
+    "print(\n",
+    "    f\"Pre-CytoDxRx hygiene ({_pf_backend}): \"\n",
+    "    f\"{len(_pf_feats):,} -> {len(_pf_kept):,} features \"\n",
+    "    f\"(dropped {len(_pf_feats) - len(_pf_kept):,})\"\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
    "id": "9faa2a5f",
    "metadata": {},
    "source": [
@@ -82,14 +150,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 2,
+   "execution_count": 3,
    "id": "340ba641",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:08.433463Z",
-     "iopub.status.busy": "2027-01-02T03:04:08.433347Z",
-     "iopub.status.idle": "2027-01-02T03:04:08.501959Z",
-     "shell.execute_reply": "2027-01-02T03:04:08.501329Z"
+     "iopub.execute_input": "2027-01-02T11:53:08.289300Z",
+     "iopub.status.busy": "2027-01-02T11:53:08.289111Z",
+     "iopub.status.idle": "2027-01-02T11:53:08.359195Z",
+     "shell.execute_reply": "2027-01-02T11:53:08.358726Z"
     }
    },
    "outputs": [
@@ -141,14 +209,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 3,
+   "execution_count": 4,
    "id": "e7a82311",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:08.503058Z",
-     "iopub.status.busy": "2027-01-02T03:04:08.502962Z",
-     "iopub.status.idle": "2027-01-02T03:04:09.817059Z",
-     "shell.execute_reply": "2027-01-02T03:04:09.816503Z"
+     "iopub.execute_input": "2027-01-02T11:53:08.360262Z",
+     "iopub.status.busy": "2027-01-02T11:53:08.360168Z",
+     "iopub.status.idle": "2027-01-02T11:53:09.735008Z",
+     "shell.execute_reply": "2027-01-02T11:53:09.734533Z"
     }
    },
    "outputs": [
@@ -236,7 +304,7 @@
        "3  proposed  "
       ]
      },
-     "execution_count": 3,
+     "execution_count": 4,
      "metadata": {},
      "output_type": "execute_result"
     }
@@ -273,14 +341,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 4,
+   "execution_count": 5,
    "id": "e5f6a7b8",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:09.818167Z",
-     "iopub.status.busy": "2027-01-02T03:04:09.818067Z",
-     "iopub.status.idle": "2027-01-02T03:04:09.921190Z",
-     "shell.execute_reply": "2027-01-02T03:04:09.920540Z"
+     "iopub.execute_input": "2027-01-02T11:53:09.736052Z",
+     "iopub.status.busy": "2027-01-02T11:53:09.735888Z",
+     "iopub.status.idle": "2027-01-02T11:53:09.835111Z",
+     "shell.execute_reply": "2027-01-02T11:53:09.834768Z"
     }
    },
    "outputs": [
@@ -429,14 +497,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 5,
+   "execution_count": 6,
    "id": "c9d0e1f2",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:09.922203Z",
-     "iopub.status.busy": "2027-01-02T03:04:09.922092Z",
-     "iopub.status.idle": "2027-01-02T03:04:09.929844Z",
-     "shell.execute_reply": "2027-01-02T03:04:09.929299Z"
+     "iopub.execute_input": "2027-01-02T11:53:09.836542Z",
+     "iopub.status.busy": "2027-01-02T11:53:09.836356Z",
+     "iopub.status.idle": "2027-01-02T11:53:09.843424Z",
+     "shell.execute_reply": "2027-01-02T11:53:09.842935Z"
     }
    },
    "outputs": [
@@ -447,10 +515,10 @@
       "# CytoDxRx correction plan. Change only status (proposed, approved or\n",
       "# rejected) and, for under_assumption entries, acknowledged_assumptions\n",
       "# (true or false). apply uses only the approved entries.\n",
-      "# Approve from the report of the same run: 20270102T030408Z-9cdc6ee1.\n",
+      "# Approve from the report of the same run: 20270102T115308Z-2a2b4ac3.\n",
       "cytodxrx_plan: 3\n",
-      "software_version: 0.0.1.dev23+g10d5ab283.d20270101\n",
-      "run_id: 20270102T030408Z-9cdc6ee1\n",
+      "software_version: 0.0.1.dev25+gc3711bc25\n",
+      "run_id: 20270102T115308Z-2a2b4ac3\n",
       "experiment_file: ../../experiment.yaml\n",
       "experiment:\n",
       "  plate_format:\n",
@@ -507,14 +575,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 6,
+   "execution_count": 7,
    "id": "818df6d0",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:09.930768Z",
-     "iopub.status.busy": "2027-01-02T03:04:09.930671Z",
-     "iopub.status.idle": "2027-01-02T03:04:09.933056Z",
-     "shell.execute_reply": "2027-01-02T03:04:09.932557Z"
+     "iopub.execute_input": "2027-01-02T11:53:09.844261Z",
+     "iopub.status.busy": "2027-01-02T11:53:09.844157Z",
+     "iopub.status.idle": "2027-01-02T11:53:09.846238Z",
+     "shell.execute_reply": "2027-01-02T11:53:09.845799Z"
     }
    },
    "outputs": [],
@@ -539,34 +607,34 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 7,
+   "execution_count": 8,
    "id": "e8062302",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:09.933961Z",
-     "iopub.status.busy": "2027-01-02T03:04:09.933874Z",
-     "iopub.status.idle": "2027-01-02T03:04:09.962695Z",
-     "shell.execute_reply": "2027-01-02T03:04:09.962209Z"
+     "iopub.execute_input": "2027-01-02T11:53:09.847148Z",
+     "iopub.status.busy": "2027-01-02T11:53:09.847046Z",
+     "iopub.status.idle": "2027-01-02T11:53:09.876659Z",
+     "shell.execute_reply": "2027-01-02T11:53:09.876009Z"
     }
    },
    "outputs": [
     {
      "data": {
       "text/plain": [
-       "{'applied_by': 'cytodxrx 0.0.1.dev23+g10d5ab283.d20270101',\n",
-       " 'correction_plan': '/tmp/tmp9qx0p5bw/out/20270102T030408Z-9cdc6ee1/correction_plan.yaml',\n",
-       " 'correction_plan_sha256': '2b5eb87365bfb833e189e2825f6e6ce4cace3db497784e68a51f738fff492514',\n",
-       " 'run_id': '20270102T030408Z-9cdc6ee1',\n",
-       " 'written_by': '0.0.1.dev23+g10d5ab283.d20270101',\n",
+       "{'applied_by': 'cytodxrx 0.0.1.dev25+gc3711bc25',\n",
+       " 'correction_plan': '/tmp/tmpq6_o31ht/out/20270102T115308Z-2a2b4ac3/correction_plan.yaml',\n",
+       " 'correction_plan_sha256': '7cc64cac7d3c7934863103fb982c88dc8c1f57dee29cc61baafcd2654275a976',\n",
+       " 'run_id': '20270102T115308Z-2a2b4ac3',\n",
+       " 'written_by': '0.0.1.dev25+gc3711bc25',\n",
        " 'applied': [{'technical_artifact': 'control_column_offset',\n",
        "   'correction_table': 'corrections/control_column_offset.parquet',\n",
-       "   'sha256': '1aee7aba90b2ca6920945b30b2443c10db0211c936ced454b327121b84fd4102'},\n",
+       "   'sha256': '2b99d99448a9e79b4e79a928b1b00d92b9830ea69f87bfe2e3731c190290d8c8'},\n",
        "  {'technical_artifact': 'tilt',\n",
        "   'correction_table': 'corrections/tilt.parquet',\n",
-       "   'sha256': 'bcf272860133297f345c56eabc1a71d5bee5f0fa329fbe569ecdc67e2f4a98ab'}]}"
+       "   'sha256': '6929d6d4afa67540eb39cd613e4a32502c33b3068a77d9954943f40d9921df5d'}]}"
       ]
      },
-     "execution_count": 7,
+     "execution_count": 8,
      "metadata": {},
      "output_type": "execute_result"
     }
@@ -578,14 +646,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 8,
+   "execution_count": 9,
    "id": "5bade535",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:09.963749Z",
-     "iopub.status.busy": "2027-01-02T03:04:09.963643Z",
-     "iopub.status.idle": "2027-01-02T03:04:09.992205Z",
-     "shell.execute_reply": "2027-01-02T03:04:09.991657Z"
+     "iopub.execute_input": "2027-01-02T11:53:09.877899Z",
+     "iopub.status.busy": "2027-01-02T11:53:09.877799Z",
+     "iopub.status.idle": "2027-01-02T11:53:09.905738Z",
+     "shell.execute_reply": "2027-01-02T11:53:09.905219Z"
     }
    },
    "outputs": [
@@ -625,14 +693,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 9,
+   "execution_count": 10,
    "id": "fe4bf50c",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:09.993231Z",
-     "iopub.status.busy": "2027-01-02T03:04:09.993019Z",
-     "iopub.status.idle": "2027-01-02T03:04:10.154208Z",
-     "shell.execute_reply": "2027-01-02T03:04:10.153613Z"
+     "iopub.execute_input": "2027-01-02T11:53:09.906729Z",
+     "iopub.status.busy": "2027-01-02T11:53:09.906632Z",
+     "iopub.status.idle": "2027-01-02T11:53:10.072557Z",
+     "shell.execute_reply": "2027-01-02T11:53:10.072067Z"
     }
    },
    "outputs": [
@@ -689,14 +757,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 10,
+   "execution_count": 11,
    "id": "ab12cd34",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T03:04:10.155372Z",
-     "iopub.status.busy": "2027-01-02T03:04:10.155270Z",
-     "iopub.status.idle": "2027-01-02T03:04:10.302893Z",
-     "shell.execute_reply": "2027-01-02T03:04:10.302315Z"
+     "iopub.execute_input": "2027-01-02T11:53:10.073949Z",
+     "iopub.status.busy": "2027-01-02T11:53:10.073742Z",
+     "iopub.status.idle": "2027-01-02T11:53:10.228474Z",
+     "shell.execute_reply": "2027-01-02T11:53:10.227897Z"
     }
    },
    "outputs": [

@@ -93,6 +93,18 @@ Mark the controls with a control value or with the role column.
 A well that a platemap does not list is `empty`, so a platemap of the interior wells of a plate is fine.
 Platemaps that contradict themselves, for example a control well with a compound, are an error that names the wells.
 
+## Recommended feature hygiene before CytoDxRx
+
+CytoDxRx fits corrections across a **multi-plate, multi-layout** screen, so every plate in `experiment.yaml` should share the same feature columns.
+Before running `cytodxrx discover`, apply a lightweight hygiene filter **once across all plates concatenated** (not independently per plate), for example with `pycytominer.feature_select`:
+
+- `drop_na_columns`: remove columns with missing values;
+- `blocklist`: remove pycytominer's precompiled list of noisy CellProfiler features (`blocklist_features.txt`);
+- `frequency_threshold`: remove near-constant features that would otherwise produce zero-MAD or unstable plate scales.
+
+Defer statistical feature selection (`variance_threshold`, `correlation_threshold`) until **after** CytoDxRx and plate normalization so plate gradients do not inflate variance or induce spurious feature-feature correlations.
+Non-morphology columns (such as pixel coordinates, object numbers, or parent IDs) should be prefixed with `Metadata_` (or dropped upstream) so CytoDxRx does not treat them as morphology features; keep well cell counts prefixed as `Metadata_Cell_Count` so `feature_select` preserves them.
+
 ## Outputs
 
 - **Correction tables** (`.parquet`), keyed on plate and well: one shift per well and feature, in original units.

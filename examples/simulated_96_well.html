@@ -309,6 +309,55 @@ cell_count_column: Metadata_Cell_Count
 </div>
 </div>
 </div>
+<section id="pre-cytodxrx-multi-plate-feature-hygiene-drop-na-columns-blocklist-frequency-threshold">
+<span id="pre-cytodxrx-multi-plate-feature-hygiene-drop_na_columns-blocklist-frequency_threshold"></span><h3>Pre-CytoDxRx multi-plate feature hygiene (<code class="docutils literal notranslate"><span class="pre">drop_na_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">blocklist</span></code>, <code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>)<a class="headerlink" href="#pre-cytodxrx-multi-plate-feature-hygiene-drop-na-columns-blocklist-frequency-threshold" title="Link to this heading">¶</a></h3>
+<p>Before running <code class="docutils literal notranslate"><span class="pre">discover_corrections</span></code>, we apply a lightweight hygiene filter <strong>once across all plates concatenated</strong> (multi-plate screen level, not per plate, so every plate and layout keeps an identical feature set):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">drop_na_columns</span></code>: drops columns with missing values;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">blocklist</span></code>: drops pycytominer’s precompiled list of noisy CellProfiler features (<code class="docutils literal notranslate"><span class="pre">blocklist_features.txt</span></code>);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>: drops near-constant / single-value-dominated features that would otherwise produce zero-MAD or unstable plate scales.</p></li>
+</ul>
+<p>Statistical feature selection (<code class="docutils literal notranslate"><span class="pre">variance_threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">correlation_threshold</span></code>) is intentionally deferred until <strong>after</strong> CytoDxRx and plate normalization so plate gradients do not induce spurious feature-feature correlations or inflate variance. Non-morphology columns (pixel coordinates, object numbers, parent IDs) should be prefixed with <code class="docutils literal notranslate"><span class="pre">Metadata_</span></code> or excluded by schema before profiling and should not be adjusted by CytoDxRx.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">_pf_path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"profiles.parquet"</span>
+<span class="n">_pf_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">_pf_path</span><span class="p">)</span>
+<span class="n">_pf_feats</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_df</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pycytominer</span>
+
+    <span class="n">_pf_clean</span> <span class="o">=</span> <span class="n">pycytominer</span><span class="o">.</span><span class="n">feature_select</span><span class="p">(</span>
+        <span class="n">_pf_df</span><span class="p">,</span>
+        <span class="n">features</span><span class="o">=</span><span class="n">_pf_feats</span><span class="p">,</span>
+        <span class="n">operation</span><span class="o">=</span><span class="p">[</span><span class="s2">"drop_na_columns"</span><span class="p">,</span> <span class="s2">"blocklist"</span><span class="p">,</span> <span class="s2">"frequency_threshold"</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="n">_pf_backend</span> <span class="o">=</span> <span class="s2">"pycytominer.feature_select"</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="n">_pf_keep</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">c</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_feats</span>
+        <span class="k">if</span> <span class="n">_pf_df</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">_pf_df</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">(</span><span class="n">dropna</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span>
+    <span class="p">]</span>
+    <span class="n">_pf_meta</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_df</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span>
+    <span class="n">_pf_clean</span> <span class="o">=</span> <span class="n">_pf_df</span><span class="p">[</span><span class="n">_pf_meta</span> <span class="o">+</span> <span class="n">_pf_keep</span><span class="p">]</span>
+    <span class="n">_pf_backend</span> <span class="o">=</span> <span class="s2">"fallback (install pycytominer for blocklist)"</span>
+<span class="n">_pf_clean</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">_pf_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">_pf_kept</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_clean</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"Pre-CytoDxRx hygiene (</span><span class="si">{</span><span class="n">_pf_backend</span><span class="si">}</span><span class="s2">): "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_feats</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_kept</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> features "</span>
+    <span class="sa">f</span><span class="s2">"(dropped </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_feats</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_kept</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">)"</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Pre-CytoDxRx hygiene (pycytominer.feature_select): 30 -&gt; 30 features (dropped 0)
+</pre></div>
+</div>
+</div>
+</div>
+</section>
 </section>
 <section id="inspect-platemaps-only">
 <span id="1-inspect-platemaps-only"></span><h2>1. Inspect (platemaps only)<a class="headerlink" href="#inspect-platemaps-only" title="Link to this heading">¶</a></h2>
@@ -588,10 +637,10 @@ plates with fewer than 48 control wells: 8 of 8
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span># CytoDxRx correction plan. Change only status (proposed, approved or
 # rejected) and, for under_assumption entries, acknowledged_assumptions
 # (true or false). apply uses only the approved entries.
-# Approve from the report of the same run: 20270102T030408Z-9cdc6ee1.
+# Approve from the report of the same run: 20270102T115308Z-2a2b4ac3.
 cytodxrx_plan: 3
-software_version: 0.0.1.dev23+g10d5ab283.d20270101
-run_id: 20270102T030408Z-9cdc6ee1
+software_version: 0.0.1.dev25+gc3711bc25
+run_id: 20270102T115308Z-2a2b4ac3
 experiment_file: ../../experiment.yaml
 experiment:
   plate_format:
@@ -645,17 +694,17 @@ Refused invalid approval: control_interior_offset is not identifiable in this de
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{'applied_by': 'cytodxrx 0.0.1.dev23+g10d5ab283.d20270101',
- 'correction_plan': '/tmp/tmp9qx0p5bw/out/20270102T030408Z-9cdc6ee1/correction_plan.yaml',
- 'correction_plan_sha256': '2b5eb87365bfb833e189e2825f6e6ce4cace3db497784e68a51f738fff492514',
- 'run_id': '20270102T030408Z-9cdc6ee1',
- 'written_by': '0.0.1.dev23+g10d5ab283.d20270101',
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>{'applied_by': 'cytodxrx 0.0.1.dev25+gc3711bc25',
+ 'correction_plan': '/tmp/tmpq6_o31ht/out/20270102T115308Z-2a2b4ac3/correction_plan.yaml',
+ 'correction_plan_sha256': '7cc64cac7d3c7934863103fb982c88dc8c1f57dee29cc61baafcd2654275a976',
+ 'run_id': '20270102T115308Z-2a2b4ac3',
+ 'written_by': '0.0.1.dev25+gc3711bc25',
  'applied': [{'technical_artifact': 'control_column_offset',
    'correction_table': 'corrections/control_column_offset.parquet',
-   'sha256': '1aee7aba90b2ca6920945b30b2443c10db0211c936ced454b327121b84fd4102'},
+   'sha256': '2b99d99448a9e79b4e79a928b1b00d92b9830ea69f87bfe2e3731c190290d8c8'},
   {'technical_artifact': 'tilt',
    'correction_table': 'corrections/tilt.parquet',
-   'sha256': 'bcf272860133297f345c56eabc1a71d5bee5f0fa329fbe569ecdc67e2f4a98ab'}]}
+   'sha256': '6929d6d4afa67540eb39cd613e4a32502c33b3068a77d9954943f40d9921df5d'}]}
 </pre></div>
 </div>
 </div>
@@ -948,7 +997,10 @@ Refused invalid approval: control_interior_offset is not identifiable in this de
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Simulated 96-well experiment: core usage walkthrough</a><ul>
-<li><a class="reference internal" href="#setup">Setup</a></li>
+<li><a class="reference internal" href="#setup">Setup</a><ul>
+<li><a class="reference internal" href="#pre-cytodxrx-multi-plate-feature-hygiene-drop-na-columns-blocklist-frequency-threshold">Pre-CytoDxRx multi-plate feature hygiene (<code class="docutils literal notranslate"><span class="pre">drop_na_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">blocklist</span></code>, <code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>)</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#inspect-platemaps-only">1. Inspect (platemaps only)</a></li>
 <li><a class="reference internal" href="#discover-test-fit-and-write-a-run-folder">2. Discover (test, fit, and write a run folder)</a></li>
 <li><a class="reference internal" href="#review-human-in-the-loop-plan-integrity">3. Review (human in the loop &amp; plan integrity)</a></li>
@@ -965,7 +1017,7 @@ Refused invalid approval: control_interior_offset is not identifiable in this de
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=311ebb34"></script>
+</div><script src="../_static/documentation_options.js?v=e3abc320"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -35,10 +35,10 @@
    "id": "244849b3",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T01:47:49.897964Z",
-     "iopub.status.busy": "2027-01-02T01:47:49.897871Z",
-     "iopub.status.idle": "2027-01-02T01:47:50.611770Z",
-     "shell.execute_reply": "2027-01-02T01:47:50.611306Z"
+     "iopub.execute_input": "2027-01-02T11:53:17.849772Z",
+     "iopub.status.busy": "2027-01-02T11:53:17.849664Z",
+     "iopub.status.idle": "2027-01-02T11:53:18.618957Z",
+     "shell.execute_reply": "2027-01-02T11:53:18.618266Z"
     }
    },
    "outputs": [],
@@ -77,10 +77,10 @@
    "id": "022ae9bc",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T01:47:50.613023Z",
-     "iopub.status.busy": "2027-01-02T01:47:50.612847Z",
-     "iopub.status.idle": "2027-01-02T01:47:52.345660Z",
-     "shell.execute_reply": "2027-01-02T01:47:52.345009Z"
+     "iopub.execute_input": "2027-01-02T11:53:18.620476Z",
+     "iopub.status.busy": "2027-01-02T11:53:18.620298Z",
+     "iopub.status.idle": "2027-01-02T11:53:20.370372Z",
+     "shell.execute_reply": "2027-01-02T11:53:20.369805Z"
     }
    },
    "outputs": [
@@ -178,6 +178,76 @@
   },
   {
    "cell_type": "markdown",
+   "id": "872ab3c6",
+   "metadata": {},
+   "source": [
+    "### Pre-CytoDxRx multi-plate feature hygiene (`drop_na_columns`, `blocklist`, `frequency_threshold`)\n",
+    "\n",
+    "Before running `discover_corrections`, we apply a lightweight hygiene filter **once across all plates concatenated** (multi-plate screen level, not per plate, so every plate and layout keeps an identical feature set):\n",
+    "\n",
+    "- `drop_na_columns`: drops columns with missing values;\n",
+    "- `blocklist`: drops pycytominer's precompiled list of noisy CellProfiler features (`blocklist_features.txt`);\n",
+    "- `frequency_threshold`: drops near-constant / single-value-dominated features that would otherwise produce zero-MAD or unstable plate scales.\n",
+    "\n",
+    "Statistical feature selection (`variance_threshold`, `correlation_threshold`) is intentionally deferred until **after** CytoDxRx and plate normalization so plate gradients do not induce spurious feature-feature correlations or inflate variance. Non-morphology columns (pixel coordinates, object numbers, parent IDs) should be prefixed with `Metadata_` or excluded by schema before profiling and should not be adjusted by CytoDxRx."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "1ed52c5d",
+   "metadata": {
+    "execution": {
+     "iopub.execute_input": "2027-01-02T11:53:20.371552Z",
+     "iopub.status.busy": "2027-01-02T11:53:20.371451Z",
+     "iopub.status.idle": "2027-01-02T11:53:22.847201Z",
+     "shell.execute_reply": "2027-01-02T11:53:22.846607Z"
+    }
+   },
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Pre-CytoDxRx hygiene (pycytominer.feature_select): 5,792 -> 5,620 features (dropped 172)\n"
+     ]
+    }
+   ],
+   "source": [
+    "_pf_path = folder / \"profiles.parquet\"\n",
+    "_pf_df = pd.read_parquet(_pf_path)\n",
+    "_pf_feats = [c for c in _pf_df.columns if not c.startswith(\"Metadata_\")]\n",
+    "try:\n",
+    "    import pycytominer\n",
+    "\n",
+    "    _pf_clean = pycytominer.feature_select(\n",
+    "        _pf_df,\n",
+    "        features=_pf_feats,\n",
+    "        operation=[\"drop_na_columns\", \"blocklist\", \"frequency_threshold\"],\n",
+    "    )\n",
+    "    _pf_backend = \"pycytominer.feature_select\"\n",
+    "except ImportError:\n",
+    "    _pf_keep = [\n",
+    "        c\n",
+    "        for c in _pf_feats\n",
+    "        if _pf_df[c].notna().all() and _pf_df[c].nunique(dropna=True) > 1\n",
+    "    ]\n",
+    "    _pf_meta = [c for c in _pf_df.columns if c.startswith(\"Metadata_\")]\n",
+    "    _pf_clean = _pf_df[_pf_meta + _pf_keep]\n",
+    "    _pf_backend = \"fallback (install pycytominer for blocklist)\"\n",
+    "_pf_clean.to_parquet(_pf_path, index=False)\n",
+    "_pf_kept = [c for c in _pf_clean.columns if not c.startswith(\"Metadata_\")]\n",
+    "print(\n",
+    "    f\"Pre-CytoDxRx hygiene ({_pf_backend}): \"\n",
+    "    f\"{len(_pf_feats):,} -> {len(_pf_kept):,} features \"\n",
+    "    f\"(dropped {len(_pf_feats) - len(_pf_kept):,})\"\n",
+    ")\n",
+    "profiles = _pf_clean\n",
+    "features = _pf_kept"
+   ]
+  },
+  {
+   "cell_type": "markdown",
    "id": "cabe44cd",
    "metadata": {},
    "source": [
@@ -191,14 +261,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 3,
+   "execution_count": 4,
    "id": "47370f84",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T01:47:52.347293Z",
-     "iopub.status.busy": "2027-01-02T01:47:52.347193Z",
-     "iopub.status.idle": "2027-01-02T01:47:52.505224Z",
-     "shell.execute_reply": "2027-01-02T01:47:52.504572Z"
+     "iopub.execute_input": "2027-01-02T11:53:22.848319Z",
+     "iopub.status.busy": "2027-01-02T11:53:22.848123Z",
+     "iopub.status.idle": "2027-01-02T11:53:23.011440Z",
+     "shell.execute_reply": "2027-01-02T11:53:23.010902Z"
     }
    },
    "outputs": [
@@ -271,14 +341,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 4,
+   "execution_count": 5,
    "id": "e24eeecb",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T01:47:52.506789Z",
-     "iopub.status.busy": "2027-01-02T01:47:52.506681Z",
-     "iopub.status.idle": "2027-01-02T01:47:52.578270Z",
-     "shell.execute_reply": "2027-01-02T01:47:52.577621Z"
+     "iopub.execute_input": "2027-01-02T11:53:23.012526Z",
+     "iopub.status.busy": "2027-01-02T11:53:23.012420Z",
+     "iopub.status.idle": "2027-01-02T11:53:23.084988Z",
+     "shell.execute_reply": "2027-01-02T11:53:23.084493Z"
     }
    },
    "outputs": [
@@ -329,14 +399,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 5,
+   "execution_count": 6,
    "id": "d8ad18df",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T01:47:52.579948Z",
-     "iopub.status.busy": "2027-01-02T01:47:52.579842Z",
-     "iopub.status.idle": "2027-01-02T01:48:01.141021Z",
-     "shell.execute_reply": "2027-01-02T01:48:01.140505Z"
+     "iopub.execute_input": "2027-01-02T11:53:23.085962Z",
+     "iopub.status.busy": "2027-01-02T11:53:23.085863Z",
+     "iopub.status.idle": "2027-01-02T11:53:32.310080Z",
+     "shell.execute_reply": "2027-01-02T11:53:32.309495Z"
     }
    },
    "outputs": [
@@ -395,14 +465,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 6,
+   "execution_count": 7,
    "id": "e680fcda",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T01:48:01.141988Z",
-     "iopub.status.busy": "2027-01-02T01:48:01.141887Z",
-     "iopub.status.idle": "2027-01-02T01:48:01.463554Z",
-     "shell.execute_reply": "2027-01-02T01:48:01.463116Z"
+     "iopub.execute_input": "2027-01-02T11:53:32.311083Z",
+     "iopub.status.busy": "2027-01-02T11:53:32.310958Z",
+     "iopub.status.idle": "2027-01-02T11:53:32.521052Z",
+     "shell.execute_reply": "2027-01-02T11:53:32.520424Z"
     }
    },
    "outputs": [

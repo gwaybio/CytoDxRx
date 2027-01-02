@@ -389,6 +389,56 @@ technical artifacts.</p></li>
 </div>
 </div>
 </div>
+<section id="pre-cytodxrx-multi-plate-feature-hygiene-drop-na-columns-blocklist-frequency-threshold">
+<span id="pre-cytodxrx-multi-plate-feature-hygiene-drop_na_columns-blocklist-frequency_threshold"></span><h3>Pre-CytoDxRx multi-plate feature hygiene (<code class="docutils literal notranslate"><span class="pre">drop_na_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">blocklist</span></code>, <code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>)<a class="headerlink" href="#pre-cytodxrx-multi-plate-feature-hygiene-drop-na-columns-blocklist-frequency-threshold" title="Link to this heading">¶</a></h3>
+<p>Before running <code class="docutils literal notranslate"><span class="pre">discover_corrections</span></code>, we apply a lightweight hygiene filter <strong>once across all plates concatenated</strong> (multi-plate screen level, not per plate, so every plate and layout keeps an identical feature set):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">drop_na_columns</span></code>: drops columns with missing values;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">blocklist</span></code>: drops pycytominer’s precompiled list of noisy CellProfiler features (<code class="docutils literal notranslate"><span class="pre">blocklist_features.txt</span></code>);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>: drops near-constant / single-value-dominated features that would otherwise produce zero-MAD or unstable plate scales.</p></li>
+</ul>
+<p>Statistical feature selection (<code class="docutils literal notranslate"><span class="pre">variance_threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">correlation_threshold</span></code>) is intentionally deferred until <strong>after</strong> CytoDxRx and plate normalization so plate gradients do not induce spurious feature-feature correlations or inflate variance. Non-morphology columns (pixel coordinates, object numbers, parent IDs) should be prefixed with <code class="docutils literal notranslate"><span class="pre">Metadata_</span></code> or excluded by schema before profiling and should not be adjusted by CytoDxRx.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">_pf_path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"profiles.parquet"</span>
+<span class="n">_pf_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">_pf_path</span><span class="p">)</span>
+<span class="n">_pf_feats</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_df</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pycytominer</span>
+
+    <span class="n">_pf_clean</span> <span class="o">=</span> <span class="n">pycytominer</span><span class="o">.</span><span class="n">feature_select</span><span class="p">(</span>
+        <span class="n">_pf_df</span><span class="p">,</span>
+        <span class="n">features</span><span class="o">=</span><span class="n">_pf_feats</span><span class="p">,</span>
+        <span class="n">operation</span><span class="o">=</span><span class="p">[</span><span class="s2">"drop_na_columns"</span><span class="p">,</span> <span class="s2">"blocklist"</span><span class="p">,</span> <span class="s2">"frequency_threshold"</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="n">_pf_backend</span> <span class="o">=</span> <span class="s2">"pycytominer.feature_select"</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="n">_pf_keep</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">c</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_feats</span>
+        <span class="k">if</span> <span class="n">_pf_df</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">and</span> <span class="n">_pf_df</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">(</span><span class="n">dropna</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span>
+    <span class="p">]</span>
+    <span class="n">_pf_meta</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_df</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span>
+    <span class="n">_pf_clean</span> <span class="o">=</span> <span class="n">_pf_df</span><span class="p">[</span><span class="n">_pf_meta</span> <span class="o">+</span> <span class="n">_pf_keep</span><span class="p">]</span>
+    <span class="n">_pf_backend</span> <span class="o">=</span> <span class="s2">"fallback (install pycytominer for blocklist)"</span>
+<span class="n">_pf_clean</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="n">_pf_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">_pf_kept</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">_pf_clean</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)]</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"Pre-CytoDxRx hygiene (</span><span class="si">{</span><span class="n">_pf_backend</span><span class="si">}</span><span class="s2">): "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_feats</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_kept</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> features "</span>
+    <span class="sa">f</span><span class="s2">"(dropped </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_feats</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">_pf_kept</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">)"</span>
+<span class="p">)</span>
+<span class="n">sim</span><span class="o">.</span><span class="n">profiles</span> <span class="o">=</span> <span class="n">_pf_clean</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Pre-CytoDxRx hygiene (pycytominer.feature_select): 30 -&gt; 30 features (dropped 0)
+</pre></div>
+</div>
+</div>
+</div>
+</section>
 </section>
 <section id="inspect-design-identifiability">
 <span id="2-inspect-design-identifiability"></span><h2>2. Inspect design identifiability<a class="headerlink" href="#inspect-design-identifiability" title="Link to this heading">¶</a></h2>
@@ -731,7 +781,10 @@ and single-cell profiles via <code class="docutils literal notranslate"><span cl
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Simulated 384-well experiment: interior controls and cell-count adjustment</a><ul>
-<li><a class="reference internal" href="#build-a-384-well-experiment-with-interior-dmso-controls">1. Build a 384-well experiment with interior DMSO controls</a></li>
+<li><a class="reference internal" href="#build-a-384-well-experiment-with-interior-dmso-controls">1. Build a 384-well experiment with interior DMSO controls</a><ul>
+<li><a class="reference internal" href="#pre-cytodxrx-multi-plate-feature-hygiene-drop-na-columns-blocklist-frequency-threshold">Pre-CytoDxRx multi-plate feature hygiene (<code class="docutils literal notranslate"><span class="pre">drop_na_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">blocklist</span></code>, <code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>)</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#inspect-design-identifiability">2. Inspect design identifiability</a></li>
 <li><a class="reference internal" href="#discover-and-fit-all-four-corrections">3. Discover and fit all four corrections</a></li>
 <li><a class="reference internal" href="#interpret-residual-diagnostics-plate-heatmaps-and-slope-association">4. Interpret residual diagnostics, plate heatmaps, and slope association</a></li>
@@ -747,7 +800,7 @@ and single-cell profiles via <code class="docutils literal notranslate"><span cl
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=311ebb34"></script>
+</div><script src="../_static/documentation_options.js?v=e3abc320"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
