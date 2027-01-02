@@ -1,27 +1,24 @@
-/* Interactive dotted-arrow overview carousel for the CytoDxRx docs homepage. */
+/* Minimalist overview slide carousel for the CytoDxRx docs homepage. */
 
 .cytodxrx-carousel {
   margin: 1.25rem 0 1.75rem;
-  border: 1px solid #d9cfc6;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 4px 18px rgba(45, 32, 22, 0.08);
-  overflow: hidden;
   user-select: none;
-}
-
-body[data-theme="dark"] .cytodxrx-carousel {
-  border-color: #3d3530;
-  background: #1c1917;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 .cytodxrx-carousel-stage {
   position: relative;
   width: 100%;
   aspect-ratio: 979 / 555;
+  border: 1px solid #dfd7cf;
+  border-radius: 12px;
   background: #ffffff;
+  box-shadow: 0 4px 18px rgba(45, 32, 22, 0.08);
   overflow: hidden;
+}
+
+body[data-theme="dark"] .cytodxrx-carousel-stage {
+  border-color: #3d3530;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 .cytodxrx-slide {
@@ -55,7 +52,7 @@ body[data-theme="dark"] .cytodxrx-carousel {
   object-fit: contain;
 }
 
-/* Subtle floating prev/next buttons on the slide edges */
+/* Subtle floating prev/next arrows on the slide edges */
 .cytodxrx-edge-btn {
   position: absolute;
   top: 50%;
@@ -98,144 +95,49 @@ body[data-theme="dark"] .cytodxrx-carousel {
   right: 10px;
 }
 
-/* Bottom dotted-arrow step advancer bar */
-.cytodxrx-carousel-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.65rem 0.9rem;
-  background: #faf6f1;
-  border-top: 1px solid #e7ddd3;
-  flex-wrap: wrap;
-}
-
-body[data-theme="dark"] .cytodxrx-carousel-nav {
-  background: #24201d;
-  border-top-color: #3d3530;
-}
-
-.cytodxrx-nav-btn {
-  border: 1px solid #c9b8a8;
-  background: #ffffff;
-  color: #5e361e;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.32rem 0.7rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition:
-    background 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease;
-}
-
-body[data-theme="dark"] .cytodxrx-nav-btn {
-  background: #2f2a26;
-  border-color: #574a40;
-  color: #ecd9c8;
-}
-
-.cytodxrx-nav-btn:hover,
-.cytodxrx-nav-btn:focus-visible {
-  background: #8d5b3b;
-  border-color: #8d5b3b;
-  color: #ffffff;
-  outline: none;
-}
-
-.cytodxrx-steps {
+/* Minimalist centered dot indicator */
+.cytodxrx-dots {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-  flex: 1 1 auto;
+  gap: 0.6rem;
+  padding: 0.75rem 0 0.15rem;
 }
 
-.cytodxrx-step-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.26rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid #cfc8c0;
-  background: #ffffff;
-  color: #5b5b6b;
-  font-size: 0.78rem;
-  font-weight: 500;
+.cytodxrx-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #d0ccc8;
   cursor: pointer;
   transition:
     background 220ms ease,
-    color 220ms ease,
-    border-color 220ms ease,
-    transform 160ms ease;
+    transform 220ms ease,
+    box-shadow 220ms ease;
 }
 
-body[data-theme="dark"] .cytodxrx-step-btn {
-  background: #2b2623;
-  border-color: #4c433c;
-  color: #b8b0a8;
+body[data-theme="dark"] .cytodxrx-dot {
+  background: #4e4742;
 }
 
-.cytodxrx-step-btn:hover {
-  border-color: #8d5b3b;
-  color: #5e361e;
+.cytodxrx-dot:hover,
+.cytodxrx-dot:focus-visible {
+  background: #b88762;
+  transform: scale(1.18);
+  outline: none;
 }
 
-body[data-theme="dark"] .cytodxrx-step-btn:hover {
-  color: #f3e4d6;
-}
-
-.cytodxrx-step-btn.is-done {
-  background: #f5ebe0;
-  border-color: #c99f7e;
-  color: #5e361e;
-}
-
-body[data-theme="dark"] .cytodxrx-step-btn.is-done {
-  background: #3a2c22;
-  border-color: #8d5b3b;
-  color: #e9cdb5;
-}
-
-.cytodxrx-step-btn.is-active {
+.cytodxrx-dot.is-active {
   background: #8d5b3b;
-  border-color: #8d5b3b;
-  color: #ffffff;
-  font-weight: 700;
-  transform: scale(1.03);
+  transform: scale(1.28);
+  box-shadow: 0 0 0 3px rgba(141, 91, 59, 0.22);
 }
 
-/* Dotted arrow connector between step pills */
-.cytodxrx-dotted-arrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 0 2px;
-  color: #c2c5ce;
-  transition: color 250ms ease;
-}
-
-.cytodxrx-dotted-arrow .dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.cytodxrx-dotted-arrow .head {
-  font-size: 0.72rem;
-  line-height: 1;
-  margin-left: 1px;
-}
-
-.cytodxrx-dotted-arrow.is-done {
-  color: #b88762;
-}
-
-.cytodxrx-dotted-arrow.is-next {
-  color: #8d5b3b;
+body[data-theme="dark"] .cytodxrx-dot.is-active {
+  background: #c9926b;
+  box-shadow: 0 0 0 3px rgba(201, 146, 107, 0.28);
 }
 
 @media (max-width: 640px) {
@@ -243,14 +145,6 @@ body[data-theme="dark"] .cytodxrx-step-btn.is-done {
     width: 32px;
     height: 32px;
     font-size: 1.1rem;
-  }
-
-  .cytodxrx-step-label {
-    display: none;
-  }
-
-  .cytodxrx-step-btn {
-    padding: 0.25rem 0.5rem;
   }
 }
 

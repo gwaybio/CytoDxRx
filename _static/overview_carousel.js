@@ -1,9 +1,8 @@
-/* Interactive dotted-arrow overview carousel for CytoDxRx docs. */
+/* Minimalist overview slide carousel for CytoDxRx docs. */
 (function () {
   function initCarousel(root) {
     const slides = Array.from(root.querySelectorAll(".cytodxrx-slide"));
-    const stepBtns = Array.from(root.querySelectorAll(".cytodxrx-step-btn"));
-    const arrows = Array.from(root.querySelectorAll(".cytodxrx-dotted-arrow"));
+    const dots = Array.from(root.querySelectorAll(".cytodxrx-dot"));
     const prevBtns = Array.from(root.querySelectorAll("[data-carousel-prev]"));
     const nextBtns = Array.from(root.querySelectorAll("[data-carousel-next]"));
     if (!slides.length) return;
@@ -18,21 +17,16 @@
         slide.classList.toggle("is-prev", idx < next);
         slide.setAttribute("aria-hidden", idx === next ? "false" : "true");
       });
-      stepBtns.forEach((btn, idx) => {
-        btn.classList.toggle("is-active", idx === next);
-        btn.classList.toggle("is-done", idx < next);
-        btn.setAttribute("aria-current", idx === next ? "step" : "false");
-      });
-      arrows.forEach((arrow, idx) => {
-        arrow.classList.toggle("is-done", idx < next);
-        arrow.classList.toggle("is-next", idx === next);
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle("is-active", idx === next);
+        dot.setAttribute("aria-current", idx === next ? "step" : "false");
       });
       current = next;
     }
 
     prevBtns.forEach((btn) => btn.addEventListener("click", () => goTo(current - 1)));
     nextBtns.forEach((btn) => btn.addEventListener("click", () => goTo(current + 1)));
-    stepBtns.forEach((btn, idx) => btn.addEventListener("click", () => goTo(idx)));
+    dots.forEach((dot, idx) => dot.addEventListener("click", () => goTo(idx)));
 
     root.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") {
