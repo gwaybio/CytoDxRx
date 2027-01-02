@@ -386,6 +386,12 @@ instant.</p>
     <span class="p">},</span>
     <span class="s2">"profiles"</span><span class="p">:</span> <span class="s2">"profiles.parquet"</span><span class="p">,</span>
     <span class="s2">"biology_columns"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"exclude_features"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"*_Location_*"</span><span class="p">,</span>
+        <span class="s2">"*_AreaShape_Center_*"</span><span class="p">,</span>
+        <span class="s2">"*ObjectNumber"</span><span class="p">,</span>
+        <span class="s2">"*_Children_*"</span><span class="p">,</span>
+    <span class="p">],</span>
 <span class="p">}</span>
 <span class="n">exp_path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"experiment.yaml"</span>
 <span class="n">exp_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">exp_cfg</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
@@ -585,7 +591,9 @@ CPJUMP1 profiles <strong>bit-for-bit unchanged</strong> alongside a complete pro
     <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">corrected</span><span class="p">[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span> <span class="o">-</span> <span class="n">profiles</span><span class="p">[</span><span class="n">features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()))</span>
 <span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
-    <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Applied corrections: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">provenance</span><span class="p">[</span><span class="s1">'applied'</span><span class="p">])</span><span class="si">}</span><span class="s2"> | "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Features evaluated by discover (after exclude_features): "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">experiment</span><span class="p">[</span><span class="s1">'features'</span><span class="p">]</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> | "</span>
+    <span class="sa">f</span><span class="s2">"Applied corrections: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">provenance</span><span class="p">[</span><span class="s1">'applied'</span><span class="p">])</span><span class="si">}</span><span class="s2"> | "</span>
     <span class="sa">f</span><span class="s2">"Max abs diff: </span><span class="si">{</span><span class="n">max_diff</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span>
 <span class="p">)</span>
 </pre></div>
@@ -597,7 +605,7 @@ CPJUMP1 profiles <strong>bit-for-bit unchanged</strong> alongside a complete pro
 control_interior_offset not_identifiable rejected   False                          not fitted: no control wells among the compounds hold the outer columns' controls on the same kind of cells; the design cannot separate this artifact from biology
                    tilt not_identifiable rejected   False tilt fitted on 1280 compound wells in 1 plate layouts; single plate layout: amplitude was fitted in-sample without a held-out layout; the design cannot separate this artifact from biology
 
-Applied corrections: 0 | Max abs diff: 0.0e+00
+Features evaluated by discover (after exclude_features): 5,512 | Applied corrections: 0 | Max abs diff: 0.0e+00
 </pre></div>
 </div>
 </div>
@@ -729,7 +737,7 @@ the shared 16x24 spatial map independently of compound biology.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=e3abc320"></script>
+</div><script src="../_static/documentation_options.js?v=9e98ccbb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

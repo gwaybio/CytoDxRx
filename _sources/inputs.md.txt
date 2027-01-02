@@ -103,7 +103,8 @@ Before running `cytodxrx discover`, apply a lightweight hygiene filter **once ac
 - `frequency_threshold`: remove near-constant features that would otherwise produce zero-MAD or unstable plate scales.
 
 Defer statistical feature selection (`variance_threshold`, `correlation_threshold`) until **after** CytoDxRx and plate normalization so plate gradients do not inflate variance or induce spurious feature-feature correlations.
-Non-morphology columns (such as pixel coordinates, object numbers, or parent IDs) should be prefixed with `Metadata_` (or dropped upstream) so CytoDxRx does not treat them as morphology features; keep well cell counts prefixed as `Metadata_Cell_Count` so `feature_select` preserves them.
+Non-morphology columns (such as pixel coordinates, object numbers, or parent IDs) should be prefixed with `Metadata_`, dropped upstream, or excluded directly in `experiment.yaml` via `features` / `exclude_features` (glob patterns such as `["*_Location_*", "*_AreaShape_Center_*", "*ObjectNumber"]`) so CytoDxRx leaves them untouched during both `discover` and `apply`.
+Keep well cell counts prefixed as `Metadata_Cell_Count` so `feature_select` preserves them.
 
 ## Outputs
 

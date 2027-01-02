@@ -302,7 +302,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.correction_table</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_correction_table</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">N_PERMUTATIONS</span><span class="p">,</span> <span class="n">SIGNIFICANCE_LEVEL</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLATE</span><span class="p">,</span> <span class="n">PLATEMAP</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentFile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentFile</span><span class="p">,</span> <span class="n">select_features</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.inspect_design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">experiment_from_file</span><span class="p">,</span>
     <span class="n">inspect_experiment</span><span class="p">,</span>
@@ -526,6 +526,11 @@
     <span class="n">features</span> <span class="o">=</span> <span class="n">experiment</span><span class="o">.</span><span class="n">check_profiles</span><span class="p">(</span><span class="n">profiles</span><span class="p">)</span>
     <span class="n">count_column</span> <span class="o">=</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">cell_count_column</span>
     <span class="n">features</span> <span class="o">=</span> <span class="p">[</span><span class="n">feature</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">features</span> <span class="k">if</span> <span class="n">feature</span> <span class="o">!=</span> <span class="n">count_column</span><span class="p">]</span>
+    <span class="n">features</span> <span class="o">=</span> <span class="n">select_features</span><span class="p">(</span>
+        <span class="n">features</span><span class="p">,</span>
+        <span class="n">include</span><span class="o">=</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">features</span><span class="p">,</span>
+        <span class="n">exclude</span><span class="o">=</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">exclude_features</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="n">inspection</span> <span class="o">=</span> <span class="n">inspect_experiment</span><span class="p">(</span><span class="n">experiment_file</span><span class="p">)</span>
     <span class="n">cell_count_adjustment</span> <span class="o">=</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">cell_count_adjustment</span>
     <span class="n">grades</span> <span class="o">=</span> <span class="n">_grades</span><span class="p">(</span><span class="n">inspection</span><span class="p">,</span> <span class="n">cell_count_adjustment</span><span class="p">)</span>
@@ -618,6 +623,16 @@
             <span class="s2">"n_permutations"</span><span class="p">:</span> <span class="n">N_PERMUTATIONS</span><span class="p">,</span>
             <span class="s2">"cell_count_adjustment"</span><span class="p">:</span> <span class="n">cell_count_adjustment</span><span class="p">,</span>
             <span class="s2">"skipped"</span><span class="p">:</span> <span class="n">skipped_notes</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">(</span>
+                <span class="p">{</span><span class="s2">"features"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">features</span><span class="p">)}</span>
+                <span class="k">if</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">features</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="k">else</span> <span class="p">{}</span>
+            <span class="p">),</span>
+            <span class="o">**</span><span class="p">(</span>
+                <span class="p">{</span><span class="s2">"exclude_features"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">experiment_file</span><span class="o">.</span><span class="n">exclude_features</span><span class="p">)}</span>
+                <span class="k">if</span> <span class="n">experiment_file</span><span class="o">.</span><span class="n">exclude_features</span>
+                <span class="k">else</span> <span class="p">{}</span>
+            <span class="p">),</span>
         <span class="p">},</span>
         <span class="n">entries</span><span class="o">=</span><span class="n">entries</span><span class="p">,</span>
         <span class="n">run_id</span><span class="o">=</span><span class="n">run_id</span><span class="p">,</span>
@@ -664,7 +679,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e3abc320"></script>
+</div><script src="../../_static/documentation_options.js?v=9e98ccbb"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

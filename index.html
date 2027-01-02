@@ -404,6 +404,11 @@ uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </
 <span class="nt">profiles</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">profiles/*.parquet</span><span class="w">       </span><span class="c1"># single file, list, or glob</span>
 <span class="nt">cell_count_column</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Metadata_Cell_Count</span><span class="w">  </span><span class="c1"># optional</span>
 <span class="nt">cell_count_adjustment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">none</span><span class="w">        </span><span class="c1"># none (default), technical, or observed</span>
+<span class="nt">features</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">                     </span><span class="c1"># optional: feature names or glob patterns to include</span>
+<span class="nt">exclude_features</span><span class="p">:</span><span class="w">                  </span><span class="c1"># optional: feature names or glob patterns to leave untouched</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"*_Location_*"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"*_AreaShape_Center_*"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"*ObjectNumber"</span>
 </pre></div>
 </div>
 <p>Then run <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">inspect</span> <span class="pre">experiment.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">discover</span> <span class="pre">experiment.yaml</span></code>, review <code class="docutils literal notranslate"><span class="pre">report.html</span></code> and <code class="docutils literal notranslate"><span class="pre">correction_plan.yaml</span></code>, and run <code class="docutils literal notranslate"><span class="pre">cytodxrx</span> <span class="pre">apply</span></code>.</p>
@@ -506,7 +511,7 @@ BSD 3-Clause; see <a class="reference external" href="https://github.com/WayScie
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=e3abc320"></script>
+</div><script src="_static/documentation_options.js?v=9e98ccbb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

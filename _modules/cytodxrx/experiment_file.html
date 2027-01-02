@@ -282,15 +282,20 @@
 <span class="sd">    cell_count_column: null            # optional, a column of the profiles</span>
 <span class="sd">    cell_count_adjustment: none        # optional: none (default), technical, observed</span>
 <span class="sd">    biology_columns: [cell_type]       # optional, platemap columns that are biology</span>
+<span class="sd">    features: null                     # optional: feature names or globs to include</span>
+<span class="sd">    exclude_features: []               # optional: feature names or globs to exclude</span>
 
 <span class="sd">Unknown keys are an error, so that a typo cannot silently change a run.</span>
 <span class="sd">"""</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fnmatch</span><span class="w"> </span><span class="kn">import</span> <span class="n">fnmatchcase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.config_checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_keys</span><span class="p">,</span> <span class="n">load_yaml</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">BarcodeColumns</span><span class="p">,</span> <span class="n">PlatemapColumns</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlateFormat</span><span class="p">,</span> <span class="n">plate_format</span>
 
 <span class="n">FORMAT_VERSION</span> <span class="o">=</span> <span class="mi">1</span>
@@ -309,6 +314,8 @@
     <span class="s2">"cell_count_column"</span><span class="p">,</span>
     <span class="s2">"cell_count_adjustment"</span><span class="p">,</span>
     <span class="s2">"biology_columns"</span><span class="p">,</span>
+    <span class="s2">"features"</span><span class="p">,</span>
+    <span class="s2">"exclude_features"</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="n">CELL_COUNT_ADJUSTMENTS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"none"</span><span class="p">,</span> <span class="s2">"technical"</span><span class="p">,</span> <span class="s2">"observed"</span><span class="p">)</span>
 
@@ -354,6 +361,13 @@
 <span class="sd">        Platemap columns that hold biology of interest besides the compound, such</span>
 <span class="sd">        as a cell type; None when the file does not say (inspect then infers them),</span>
 <span class="sd">        and empty when the analyst states there are none.</span>
+<span class="sd">    features : tuple of str or None</span>
+<span class="sd">        Feature names or ``fnmatch`` glob patterns to include in discovery and</span>
+<span class="sd">        correction; None (default) includes all non-``Metadata_`` feature columns.</span>
+<span class="sd">    exclude_features : tuple of str</span>
+<span class="sd">        Feature names or ``fnmatch`` glob patterns to exclude from discovery and</span>
+<span class="sd">        correction (applied after ``features``); excluded columns pass through</span>
+<span class="sd">        unchanged in `apply_correction_plan`.</span>
 <span class="sd">    """</span>
 
     <span class="n">path</span><span class="p">:</span> <span class="n">Path</span>
@@ -366,7 +380,9 @@
     <span class="n">profiles</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
     <span class="n">cell_count_column</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">biology_columns</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">cell_count_adjustment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span></div>
+    <span class="n">cell_count_adjustment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span>
+    <span class="n">features</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">exclude_features</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span></div>
 
 
 
@@ -408,6 +424,86 @@
         <span class="p">)</span>
         <span class="k">raise</span> <span class="n">ExperimentFileError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_feature_patterns</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate an optional list of feature names or glob patterns."""</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">item</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span>
+    <span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a list of non-empty strings, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="n">ExperimentFileError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_matches_feature</span><span class="p">(</span><span class="n">feature</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether ``feature`` matches a literal name or ``fnmatch`` glob."""</span>
+    <span class="k">return</span> <span class="n">feature</span> <span class="o">==</span> <span class="n">pattern</span> <span class="ow">or</span> <span class="n">fnmatchcase</span><span class="p">(</span><span class="n">feature</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="select_features">
+<a class="viewcode-back" href="../../python-api.html#cytodxrx.experiment_file.select_features">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">select_features</span><span class="p">(</span>
+    <span class="n">available</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">include</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">exclude</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Filter profile feature names by optional include and exclude glob patterns.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    available : sequence of str</span>
+<span class="sd">        Candidate feature column names, in profile order.</span>
+<span class="sd">    include : sequence of str or None, optional</span>
+<span class="sd">        Feature names or ``fnmatch`` glob patterns to keep; ``None`` keeps every</span>
+<span class="sd">        feature in ``available``. Every pattern in ``include`` must match at</span>
+<span class="sd">        least one feature in ``available`` so typos fail fast.</span>
+<span class="sd">    exclude : sequence of str, optional</span>
+<span class="sd">        Feature names or ``fnmatch`` glob patterns to drop after ``include`` is</span>
+<span class="sd">        applied.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of str</span>
+<span class="sd">        The selected feature names, preserving the order of ``available``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    cytodxrx.exceptions.ExperimentError</span>
+<span class="sd">        If a pattern in ``include`` matches nothing in ``available`` or if no</span>
+<span class="sd">        features remain after filtering.</span>
+<span class="sd">    """</span>
+    <span class="n">selected</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">available</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">include</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">unmatched</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">pattern</span>
+            <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">include</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">_matches_feature</span><span class="p">(</span><span class="n">feature</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">available</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">unmatched</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"features pattern(s) matched no profile columns: </span><span class="si">{</span><span class="n">unmatched</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">selected</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">feature</span>
+            <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">selected</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">_matches_feature</span><span class="p">(</span><span class="n">feature</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span> <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">include</span><span class="p">)</span>
+        <span class="p">]</span>
+    <span class="k">if</span> <span class="n">exclude</span><span class="p">:</span>
+        <span class="n">selected</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">feature</span>
+            <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">selected</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">_matches_feature</span><span class="p">(</span><span class="n">feature</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span> <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">exclude</span><span class="p">)</span>
+        <span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">selected</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"no features remain after applying features / exclude_features "</span>
+            <span class="s2">"from the experiment file"</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">selected</span></div>
+
 
 
 <div class="viewcode-block" id="read_experiment_file">
@@ -503,6 +599,11 @@
         <span class="n">cell_count_adjustment</span><span class="o">=</span><span class="n">_cell_count_adjustment</span><span class="p">(</span>
             <span class="n">contents</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cell_count_adjustment"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"none"</span>
         <span class="p">),</span>
+        <span class="n">features</span><span class="o">=</span><span class="n">_feature_patterns</span><span class="p">(</span><span class="n">contents</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"features"</span><span class="p">),</span> <span class="s2">"features"</span><span class="p">),</span>
+        <span class="n">exclude_features</span><span class="o">=</span><span class="p">(</span>
+            <span class="n">_feature_patterns</span><span class="p">(</span><span class="n">contents</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"exclude_features"</span><span class="p">),</span> <span class="s2">"exclude_features"</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="p">()</span>
+        <span class="p">),</span>
     <span class="p">)</span></div>
 
 </pre></div>
@@ -537,7 +638,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e3abc320"></script>
+</div><script src="../../_static/documentation_options.js?v=9e98ccbb"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

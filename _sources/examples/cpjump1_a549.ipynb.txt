@@ -35,10 +35,10 @@
    "id": "244849b3",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T11:53:17.849772Z",
-     "iopub.status.busy": "2027-01-02T11:53:17.849664Z",
-     "iopub.status.idle": "2027-01-02T11:53:18.618957Z",
-     "shell.execute_reply": "2027-01-02T11:53:18.618266Z"
+     "iopub.execute_input": "2027-01-02T12:02:23.098292Z",
+     "iopub.status.busy": "2027-01-02T12:02:23.098201Z",
+     "iopub.status.idle": "2027-01-02T12:02:23.858478Z",
+     "shell.execute_reply": "2027-01-02T12:02:23.858028Z"
     }
    },
    "outputs": [],
@@ -77,10 +77,10 @@
    "id": "022ae9bc",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T11:53:18.620476Z",
-     "iopub.status.busy": "2027-01-02T11:53:18.620298Z",
-     "iopub.status.idle": "2027-01-02T11:53:20.370372Z",
-     "shell.execute_reply": "2027-01-02T11:53:20.369805Z"
+     "iopub.execute_input": "2027-01-02T12:02:23.860234Z",
+     "iopub.status.busy": "2027-01-02T12:02:23.860033Z",
+     "iopub.status.idle": "2027-01-02T12:02:25.614395Z",
+     "shell.execute_reply": "2027-01-02T12:02:25.613897Z"
     }
    },
    "outputs": [
@@ -165,6 +165,12 @@
     "    },\n",
     "    \"profiles\": \"profiles.parquet\",\n",
     "    \"biology_columns\": [],\n",
+    "    \"exclude_features\": [\n",
+    "        \"*_Location_*\",\n",
+    "        \"*_AreaShape_Center_*\",\n",
+    "        \"*ObjectNumber\",\n",
+    "        \"*_Children_*\",\n",
+    "    ],\n",
     "}\n",
     "exp_path = folder / \"experiment.yaml\"\n",
     "exp_path.write_text(yaml.safe_dump(exp_cfg, sort_keys=False))\n",
@@ -198,10 +204,10 @@
    "id": "1ed52c5d",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T11:53:20.371552Z",
-     "iopub.status.busy": "2027-01-02T11:53:20.371451Z",
-     "iopub.status.idle": "2027-01-02T11:53:22.847201Z",
-     "shell.execute_reply": "2027-01-02T11:53:22.846607Z"
+     "iopub.execute_input": "2027-01-02T12:02:25.615600Z",
+     "iopub.status.busy": "2027-01-02T12:02:25.615452Z",
+     "iopub.status.idle": "2027-01-02T12:02:28.101299Z",
+     "shell.execute_reply": "2027-01-02T12:02:28.100550Z"
     }
    },
    "outputs": [
@@ -265,10 +271,10 @@
    "id": "47370f84",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T11:53:22.848319Z",
-     "iopub.status.busy": "2027-01-02T11:53:22.848123Z",
-     "iopub.status.idle": "2027-01-02T11:53:23.011440Z",
-     "shell.execute_reply": "2027-01-02T11:53:23.010902Z"
+     "iopub.execute_input": "2027-01-02T12:02:28.103228Z",
+     "iopub.status.busy": "2027-01-02T12:02:28.102898Z",
+     "iopub.status.idle": "2027-01-02T12:02:28.270026Z",
+     "shell.execute_reply": "2027-01-02T12:02:28.269573Z"
     }
    },
    "outputs": [
@@ -345,10 +351,10 @@
    "id": "e24eeecb",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T11:53:23.012526Z",
-     "iopub.status.busy": "2027-01-02T11:53:23.012420Z",
-     "iopub.status.idle": "2027-01-02T11:53:23.084988Z",
-     "shell.execute_reply": "2027-01-02T11:53:23.084493Z"
+     "iopub.execute_input": "2027-01-02T12:02:28.271313Z",
+     "iopub.status.busy": "2027-01-02T12:02:28.271183Z",
+     "iopub.status.idle": "2027-01-02T12:02:28.343402Z",
+     "shell.execute_reply": "2027-01-02T12:02:28.343012Z"
     }
    },
    "outputs": [
@@ -403,10 +409,10 @@
    "id": "d8ad18df",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T11:53:23.085962Z",
-     "iopub.status.busy": "2027-01-02T11:53:23.085863Z",
-     "iopub.status.idle": "2027-01-02T11:53:32.310080Z",
-     "shell.execute_reply": "2027-01-02T11:53:32.309495Z"
+     "iopub.execute_input": "2027-01-02T12:02:28.344620Z",
+     "iopub.status.busy": "2027-01-02T12:02:28.344525Z",
+     "iopub.status.idle": "2027-01-02T12:02:36.797642Z",
+     "shell.execute_reply": "2027-01-02T12:02:36.796766Z"
     }
    },
    "outputs": [
@@ -419,7 +425,7 @@
       "control_interior_offset not_identifiable rejected   False                          not fitted: no control wells among the compounds hold the outer columns' controls on the same kind of cells; the design cannot separate this artifact from biology\n",
       "                   tilt not_identifiable rejected   False tilt fitted on 1280 compound wells in 1 plate layouts; single plate layout: amplitude was fitted in-sample without a held-out layout; the design cannot separate this artifact from biology\n",
       "\n",
-      "Applied corrections: 0 | Max abs diff: 0.0e+00\n"
+      "Features evaluated by discover (after exclude_features): 5,512 | Applied corrections: 0 | Max abs diff: 0.0e+00\n"
      ]
     }
    ],
@@ -446,7 +452,9 @@
     "    np.max(np.abs(corrected[features].to_numpy() - profiles[features].to_numpy()))\n",
     ")\n",
     "print(\n",
-    "    f\"\\nApplied corrections: {len(provenance['applied'])} | \"\n",
+    "    f\"\\nFeatures evaluated by discover (after exclude_features): \"\n",
+    "    f\"{result.plan.experiment['features']:,} | \"\n",
+    "    f\"Applied corrections: {len(provenance['applied'])} | \"\n",
     "    f\"Max abs diff: {max_diff:.1e}\"\n",
     ")"
    ]
@@ -469,10 +477,10 @@
    "id": "e680fcda",
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2027-01-02T11:53:32.311083Z",
-     "iopub.status.busy": "2027-01-02T11:53:32.310958Z",
-     "iopub.status.idle": "2027-01-02T11:53:32.521052Z",
-     "shell.execute_reply": "2027-01-02T11:53:32.520424Z"
+     "iopub.execute_input": "2027-01-02T12:02:36.799002Z",
+     "iopub.status.busy": "2027-01-02T12:02:36.798878Z",
+     "iopub.status.idle": "2027-01-02T12:02:37.006711Z",
+     "shell.execute_reply": "2027-01-02T12:02:37.006055Z"
     }
    },
    "outputs": [

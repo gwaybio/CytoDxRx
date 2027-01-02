@@ -399,7 +399,8 @@ Before running <code class="docutils literal notranslate"><span class="pre">cyto
 <li><p><code class="docutils literal notranslate"><span class="pre">frequency_threshold</span></code>: remove near-constant features that would otherwise produce zero-MAD or unstable plate scales.</p></li>
 </ul>
 <p>Defer statistical feature selection (<code class="docutils literal notranslate"><span class="pre">variance_threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">correlation_threshold</span></code>) until <strong>after</strong> CytoDxRx and plate normalization so plate gradients do not inflate variance or induce spurious feature-feature correlations.
-Non-morphology columns (such as pixel coordinates, object numbers, or parent IDs) should be prefixed with <code class="docutils literal notranslate"><span class="pre">Metadata_</span></code> (or dropped upstream) so CytoDxRx does not treat them as morphology features; keep well cell counts prefixed as <code class="docutils literal notranslate"><span class="pre">Metadata_Cell_Count</span></code> so <code class="docutils literal notranslate"><span class="pre">feature_select</span></code> preserves them.</p>
+Non-morphology columns (such as pixel coordinates, object numbers, or parent IDs) should be prefixed with <code class="docutils literal notranslate"><span class="pre">Metadata_</span></code>, dropped upstream, or excluded directly in <code class="docutils literal notranslate"><span class="pre">experiment.yaml</span></code> via <code class="docutils literal notranslate"><span class="pre">features</span></code> / <code class="docutils literal notranslate"><span class="pre">exclude_features</span></code> (glob patterns such as <code class="docutils literal notranslate"><span class="pre">[&quot;*_Location_*&quot;,</span> <span class="pre">&quot;*_AreaShape_Center_*&quot;,</span> <span class="pre">&quot;*ObjectNumber&quot;]</span></code>) so CytoDxRx leaves them untouched during both <code class="docutils literal notranslate"><span class="pre">discover</span></code> and <code class="docutils literal notranslate"><span class="pre">apply</span></code>.
+Keep well cell counts prefixed as <code class="docutils literal notranslate"><span class="pre">Metadata_Cell_Count</span></code> so <code class="docutils literal notranslate"><span class="pre">feature_select</span></code> preserves them.</p>
 </section>
 <section id="outputs">
 <h2>Outputs<a class="headerlink" href="#outputs" title="Link to this heading">¶</a></h2>
@@ -491,7 +492,7 @@ Non-morphology columns (such as pixel coordinates, object numbers, or parent IDs
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=e3abc320"></script>
+</div><script src="_static/documentation_options.js?v=9e98ccbb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
