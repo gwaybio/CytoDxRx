@@ -205,6 +205,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../examples/cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/pccma_neuroblastoma.html">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/validation_plates.html">Real plates: the cardiac validation plates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/performance_benchmarks.html">Performance &amp; optimization tracking (zero-drift log)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../inputs.html">Inputs and outputs</a></li>
@@ -288,6 +289,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.decision_rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">SIGNIFICANCE_LEVEL</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.experiment</span><span class="w"> </span><span class="kn">import</span> <span class="n">Experiment</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate_scaling</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlateScale</span><span class="p">,</span> <span class="n">fit_plate_scale</span><span class="p">,</span> <span class="n">variant_features</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">TableFrame</span><span class="p">,</span> <span class="n">as_pandas</span>
 
 
 <div class="viewcode-block" id="found">
@@ -520,7 +522,7 @@
 <div class="viewcode-block" id="run_corrections">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.correction_pipeline.run_corrections">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_corrections</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913 - five keyword-only options</span>
-    <span class="n">profiles</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">profiles</span><span class="p">:</span> <span class="n">TableFrame</span><span class="p">,</span>
     <span class="n">experiment</span><span class="p">:</span> <span class="n">Experiment</span><span class="p">,</span>
     <span class="n">features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
     <span class="n">technical_artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
@@ -535,7 +537,7 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    profiles : pandas.DataFrame</span>
+<span class="sd">    profiles : polars.DataFrame or pandas.DataFrame</span>
 <span class="sd">        Well-level profiles in original units; see</span>
 <span class="sd">        `cytodxrx.experiment.Experiment.check_profiles`.</span>
 <span class="sd">    experiment : cytodxrx.experiment.Experiment</span>
@@ -565,6 +567,7 @@
 <span class="sd">    CorrectionRun</span>
 <span class="sd">        The detection and the fit of every artifact.</span>
 <span class="sd">    """</span>
+    <span class="n">profiles</span> <span class="o">=</span> <span class="n">as_pandas</span><span class="p">(</span><span class="n">profiles</span><span class="p">)</span>
     <span class="n">apply_when</span> <span class="o">=</span> <span class="n">apply_when</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">_name</span><span class="p">,</span> <span class="n">evidence</span><span class="p">:</span> <span class="n">found</span><span class="p">(</span><span class="n">evidence</span><span class="p">))</span>
     <span class="n">context</span> <span class="o">=</span> <span class="n">build_correction_context</span><span class="p">(</span>
         <span class="n">profiles</span><span class="p">,</span> <span class="n">experiment</span><span class="p">,</span> <span class="n">features</span><span class="p">,</span> <span class="n">cell_count_column</span><span class="p">,</span> <span class="n">kind_by_well</span>
@@ -687,7 +690,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f2b3d262"></script>
+</div><script src="../../_static/documentation_options.js?v=0b6cbc32"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

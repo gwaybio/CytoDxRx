@@ -205,6 +205,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../examples/cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/pccma_neuroblastoma.html">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/validation_plates.html">Real plates: the cardiac validation plates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/performance_benchmarks.html">Performance &amp; optimization tracking (zero-drift log)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../inputs.html">Inputs and outputs</a></li>
@@ -278,6 +279,7 @@
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentError</span><span class="p">,</span> <span class="n">WellNameError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlateFormat</span><span class="p">,</span> <span class="n">plate_format</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">TableFrame</span><span class="p">,</span> <span class="n">as_pandas</span>
 
 <span class="n">_METADATA_PREFIX</span> <span class="o">=</span> <span class="s2">"Metadata_"</span>
 <span class="n">_MAX_REPORTED</span> <span class="o">=</span> <span class="mi">5</span>
@@ -358,12 +360,12 @@
 
 <div class="viewcode-block" id="Experiment.check_profiles">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.experiment.Experiment.check_profiles">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">check_profiles</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profiles</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_profiles</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profiles</span><span class="p">:</span> <span class="n">TableFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Check that well-level profiles belong to this experiment.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        profiles : pandas.DataFrame</span>
+<span class="sd">        profiles : polars.DataFrame or pandas.DataFrame</span>
 <span class="sd">            Well-level profiles with ``Metadata_Plate`` and ``Metadata_Well``</span>
 <span class="sd">            columns, other ``Metadata_`` columns, and numeric feature columns.</span>
 
@@ -380,6 +382,7 @@
 <span class="sd">            well of the plate format, a well appears twice on a plate, a plate</span>
 <span class="sd">            name is missing or not in the design, or a feature is not numeric.</span>
 <span class="sd">        """</span>
+        <span class="n">profiles</span> <span class="o">=</span> <span class="n">as_pandas</span><span class="p">(</span><span class="n">profiles</span><span class="p">)</span>
         <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="n">PLATE</span><span class="p">,</span> <span class="n">WELL</span><span class="p">)</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the profiles have no column </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">"</span>
@@ -452,7 +455,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f2b3d262"></script>
+</div><script src="../../_static/documentation_options.js?v=0b6cbc32"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -204,6 +204,7 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/pccma_neuroblastoma.html">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/validation_plates.html">Real plates: the cardiac validation plates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/performance_benchmarks.html">Performance &amp; optimization tracking (zero-drift log)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="inputs.html">Inputs and outputs</a></li>
@@ -286,10 +287,10 @@
         </ul></li>
         <li><a href="python-api.html#cytodxrx.plan.apply.apply_correction_plan">apply_correction_plan() (in module cytodxrx.plan.apply)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="python-api.html#cytodxrx.plan.apply.apply_correction_plan_to_parquet">apply_correction_plan_to_parquet() (in module cytodxrx.plan.apply)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="python-api.html#cytodxrx.plan.correction_plan.CorrectionPlan.approved">approved() (cytodxrx.plan.correction_plan.CorrectionPlan method)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.benchmark.area_under_curve">area_under_curve() (in module cytodxrx.benchmark)</a>
@@ -297,6 +298,10 @@
         <li><a href="python-api.html#cytodxrx.benchmark.ARTIFACT_SETTINGS">ARTIFACT_SETTINGS (in module cytodxrx.benchmark)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.correction_pipeline.ArtifactResult">ArtifactResult (class in cytodxrx.correction_pipeline)</a>
+</li>
+        <li><a href="python-api.html#cytodxrx.tables.as_pandas">as_pandas() (in module cytodxrx.tables)</a>
+</li>
+        <li><a href="python-api.html#cytodxrx.tables.as_polars">as_polars() (in module cytodxrx.tables)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.calibration.SimulationParameters.as_row">as_row() (cytodxrx.calibration.SimulationParameters method)</a>
 </li>
@@ -730,6 +735,13 @@
           <li><a href="python-api.html#module-cytodxrx.simulation">module</a>
 </li>
         </ul></li>
+        <li>
+    cytodxrx.tables
+
+        <ul>
+          <li><a href="python-api.html#module-cytodxrx.tables">module</a>
+</li>
+        </ul></li>
     </ul></td>
   </tr></table>
 </section>
@@ -1004,6 +1016,8 @@
 </li>
         <li><a href="python-api.html#cytodxrx.cli.main">main() (in module cytodxrx.cli)</a>
 </li>
+        <li><a href="python-api.html#cytodxrx.tables.match_frame_type">match_frame_type() (in module cytodxrx.tables)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.corrections.quantile_matching.match_to_reference">match_to_reference() (in module cytodxrx.corrections.quantile_matching)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.replicate_check.MAX_PAIRS">MAX_PAIRS (in module cytodxrx.replicate_check)</a>
@@ -1101,6 +1115,8 @@
           <li><a href="python-api.html#module-cytodxrx.report">cytodxrx.report</a>
 </li>
           <li><a href="python-api.html#module-cytodxrx.simulation">cytodxrx.simulation</a>
+</li>
+          <li><a href="python-api.html#module-cytodxrx.tables">cytodxrx.tables</a>
 </li>
         </ul></li>
     </ul></td>
@@ -1441,6 +1457,8 @@
 </li>
         <li><a href="python-api.html#cytodxrx.plan.correction_plan.PlanEntry.status">status (cytodxrx.plan.correction_plan.PlanEntry attribute)</a>
 </li>
+        <li><a href="python-api.html#cytodxrx.tables.strip_blank_csv_lines">strip_blank_csv_lines() (in module cytodxrx.tables)</a>
+</li>
         <li><a href="python-api.html#cytodxrx.design_study.StudyDesign">StudyDesign (class in cytodxrx.design_study)</a>
 </li>
         <li><a href="python-api.html#cytodxrx.benchmark.summarize">summarize() (in module cytodxrx.benchmark)</a>
@@ -1605,7 +1623,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f2b3d262"></script>
+</div><script src="_static/documentation_options.js?v=0b6cbc32"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

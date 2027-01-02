@@ -205,6 +205,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../examples/cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/pccma_neuroblastoma.html">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/validation_plates.html">Real plates: the cardiac validation plates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/performance_benchmarks.html">Performance &amp; optimization tracking (zero-drift log)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../inputs.html">Inputs and outputs</a></li>
@@ -274,9 +275,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">DesignError</span><span class="p">,</span> <span class="n">WellNameError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlateFormat</span><span class="p">,</span> <span class="n">plate_format</span><span class="p">,</span> <span class="n">row_label</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">TableFrame</span><span class="p">,</span> <span class="n">as_pandas</span><span class="p">,</span> <span class="n">strip_blank_csv_lines</span>
 
 <span class="n">PLATE</span> <span class="o">=</span> <span class="s2">"Metadata_Plate"</span>
 <span class="n">WELL</span> <span class="o">=</span> <span class="s2">"Metadata_Well"</span>
@@ -519,8 +522,8 @@
 <div class="viewcode-block" id="build_experiment_design">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.design.build_experiment_design">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_experiment_design</span><span class="p">(</span>
-    <span class="n">barcodes</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
-    <span class="n">platemaps</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">],</span>
+    <span class="n">barcodes</span><span class="p">:</span> <span class="n">TableFrame</span><span class="p">,</span>
+    <span class="n">platemaps</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">TableFrame</span><span class="p">],</span>
     <span class="n">format_spec</span><span class="p">:</span> <span class="s2">"int | tuple[int, int] | PlateFormat"</span><span class="p">,</span>
     <span class="n">barcode_columns</span><span class="p">:</span> <span class="n">BarcodeColumns</span><span class="p">,</span>
     <span class="n">columns</span><span class="p">:</span> <span class="n">PlatemapColumns</span><span class="p">,</span>
@@ -529,9 +532,9 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    barcodes : pandas.DataFrame</span>
+<span class="sd">    barcodes : polars.DataFrame or pandas.DataFrame</span>
 <span class="sd">        The barcode-to-platemap table, one row per plate.</span>
-<span class="sd">    platemaps : mapping of str to pandas.DataFrame</span>
+<span class="sd">    platemaps : mapping of str to (polars.DataFrame or pandas.DataFrame)</span>
 <span class="sd">        The platemaps by name, as they are named in ``barcodes``.</span>
 <span class="sd">    format_spec : int or tuple of int or PlateFormat</span>
 <span class="sd">        The plate format; see `cytodxrx.plate.plate_format`.</span>
@@ -553,6 +556,10 @@
 <span class="sd">        If a plate is listed twice, a platemap is missing, or a platemap</span>
 <span class="sd">        contradicts itself or has a well outside the plate.</span>
 <span class="sd">    """</span>
+    <span class="n">barcodes_pd</span> <span class="o">=</span> <span class="n">as_pandas</span><span class="p">(</span><span class="n">barcodes</span><span class="p">)</span>
+    <span class="n">platemaps_pd</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">as_pandas</span><span class="p">(</span><span class="n">table</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">platemaps</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">barcodes</span> <span class="o">=</span> <span class="n">barcodes_pd</span>
+    <span class="n">platemaps</span> <span class="o">=</span> <span class="n">platemaps_pd</span>
     <span class="n">format_</span> <span class="o">=</span> <span class="n">plate_format</span><span class="p">(</span><span class="n">format_spec</span><span class="p">)</span>
     <span class="n">_require_columns</span><span class="p">(</span>
         <span class="n">barcodes</span><span class="p">,</span> <span class="p">[</span><span class="n">barcode_columns</span><span class="o">.</span><span class="n">plate</span><span class="p">,</span> <span class="n">barcode_columns</span><span class="o">.</span><span class="n">platemap</span><span class="p">],</span> <span class="s2">"the barcode table"</span>
@@ -633,11 +640,16 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Read a CSV file as text, with only blank cells as missing values.</span>
+<span class="w">    </span><span class="sd">"""Read a CSV file via Polars as text, with only blank cells as missing values.</span>
 
 <span class="sd">    pandas would otherwise read identifiers such as ``NA`` or ``NULL`` as missing.</span>
+<span class="sd">    Completely blank lines are skipped to match pandas's ``skip_blank_lines=True``.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">keep_default_na</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">na_values</span><span class="o">=</span><span class="p">[</span><span class="s2">""</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+        <span class="n">strip_blank_csv_lines</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
+        <span class="n">infer_schema_length</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">null_values</span><span class="o">=</span><span class="p">[</span><span class="s2">""</span><span class="p">],</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_find_platemap</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
@@ -768,7 +780,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f2b3d262"></script>
+</div><script src="../../_static/documentation_options.js?v=0b6cbc32"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -10,4 +10,5 @@ examples/simulated_384_well
 examples/cpjump1_a549
 examples/pccma_neuroblastoma
 examples/validation_plates
+examples/performance_benchmarks
 ```

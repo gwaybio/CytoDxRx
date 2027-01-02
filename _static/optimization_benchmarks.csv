@@ -1,0 +1,11 @@
+milestone,example,seconds,peak_rss_mb,max_abs_diff,stats_match
+pre_polars,simulated_96_well,1.46,262.9,0.0,True
+post_polars,simulated_96_well,1.56,312.8,0.0,True
+pre_polars,simulated_384_well,4.39,331.7,0.0,True
+post_polars,simulated_384_well,4.01,378.1,0.0,True
+pre_polars,cpjump1_a549,10.65,1260.9,0.0,True
+post_polars,cpjump1_a549,11.85,1234.7,0.0,True
+pre_polars,pccma_neuroblastoma,5.02,323.4,0.0,True
+post_polars,pccma_neuroblastoma,5.30,365.9,0.0,True
+pre_polars,single_cell_1M_x_300,27.55,5367.0,0.0,True
+post_polars,single_cell_1M_x_300,9.48,8073.9,0.0,True

@@ -205,6 +205,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../examples/cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../examples/pccma_neuroblastoma.html">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../examples/validation_plates.html">Real plates: the cardiac validation plates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples/performance_benchmarks.html">Performance &amp; optimization tracking (zero-drift log)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../inputs.html">Inputs and outputs</a></li>
@@ -277,10 +278,12 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.parquet</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
 
@@ -304,6 +307,7 @@
     <span class="n">read_correction_plan_snapshot</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlateFormat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">FrameT</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_combined_table</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">CorrectionPlan</span><span class="p">,</span> <span class="n">plan_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -360,22 +364,23 @@
 <div class="viewcode-block" id="apply_correction_plan">
 <a class="viewcode-back" href="../../../python-api.html#cytodxrx.plan.apply.apply_correction_plan">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">apply_correction_plan</span><span class="p">(</span>
-    <span class="n">plan_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">profiles</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]:</span>
+    <span class="n">plan_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">profiles</span><span class="p">:</span> <span class="n">FrameT</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FrameT</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Add the approved corrections of a plan to profiles.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    plan_path : str or pathlib.Path</span>
 <span class="sd">        The correction plan file.</span>
-<span class="sd">    profiles : pandas.DataFrame</span>
+<span class="sd">    profiles : polars.DataFrame or pandas.DataFrame</span>
 <span class="sd">        Well-level or single-cell profiles with ``Metadata_Plate`` and</span>
 <span class="sd">        ``Metadata_Well``, in the original units the plan was fitted in.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    tuple of pandas.DataFrame and dict</span>
-<span class="sd">        The corrected profiles (other columns unchanged) and the provenance.</span>
+<span class="sd">    tuple of (polars.DataFrame or pandas.DataFrame) and dict</span>
+<span class="sd">        The corrected profiles (same frame type as ``profiles``, other columns</span>
+<span class="sd">        unchanged) and the provenance.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -391,10 +396,150 @@
     <span class="n">combined</span> <span class="o">=</span> <span class="n">_combined_table</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
     <span class="n">provenance</span> <span class="o">=</span> <span class="n">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">,</span> <span class="n">plan_sha256</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">profiles</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">profiles</span><span class="o">.</span><span class="n">clone</span><span class="p">(),</span> <span class="n">provenance</span>
         <span class="k">return</span> <span class="n">profiles</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">provenance</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">profiles</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_apply_polars_frame</span><span class="p">(</span>
+            <span class="n">profiles</span><span class="p">,</span> <span class="n">combined</span><span class="p">,</span> <span class="n">PlateFormat</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
+        <span class="p">),</span> <span class="n">provenance</span>
     <span class="n">canonical</span> <span class="o">=</span> <span class="n">PlateFormat</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span><span class="o">.</span><span class="n">normalize_all</span><span class="p">(</span><span class="n">profiles</span><span class="p">[</span><span class="n">WELL</span><span class="p">])</span>
     <span class="k">return</span> <span class="n">add_correction_table</span><span class="p">(</span><span class="n">profiles</span><span class="p">,</span> <span class="n">combined</span><span class="p">,</span> <span class="n">canonical</span><span class="p">),</span> <span class="n">provenance</span></div>
 
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_TempColumns</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Collision-free temporary column names used during Polars shift joins."""</span>
+
+    <span class="n">plate</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">well</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">shifts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_unique_col_name</span><span class="p">(</span><span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">existing</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a column name starting with ``prefix`` absent from ``existing``."""</span>
+    <span class="n">candidate</span> <span class="o">=</span> <span class="n">prefix</span>
+    <span class="n">suffix</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">:</span>
+        <span class="n">candidate</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">suffix</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="n">existing</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">candidate</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_allocate_temp_columns</span><span class="p">(</span><span class="n">existing</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">_TempColumns</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Allocate collision-free temporary column names for a Polars shift join."""</span>
+    <span class="n">used</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">existing</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_TempColumns</span><span class="p">(</span>
+        <span class="n">plate</span><span class="o">=</span><span class="n">_unique_col_name</span><span class="p">(</span><span class="s2">"__cytodxrx_plate"</span><span class="p">,</span> <span class="n">used</span><span class="p">),</span>
+        <span class="n">well</span><span class="o">=</span><span class="n">_unique_col_name</span><span class="p">(</span><span class="s2">"__cytodxrx_well_raw"</span><span class="p">,</span> <span class="n">used</span><span class="p">),</span>
+        <span class="n">shifts</span><span class="o">=</span><span class="p">{</span><span class="n">f</span><span class="p">:</span> <span class="n">_unique_col_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"__cytodxrx_shift_</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">used</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">features</span><span class="p">},</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_file_identity</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return (inode, size, mtime_ns) to detect concurrent replacement of ``path``."""</span>
+    <span class="n">stat</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">stat</span><span class="o">.</span><span class="n">st_ino</span><span class="p">,</span> <span class="n">stat</span><span class="o">.</span><span class="n">st_size</span><span class="p">,</span> <span class="n">stat</span><span class="o">.</span><span class="n">st_mtime_ns</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_output_arrow_schema</span><span class="p">(</span>
+    <span class="n">input_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">corrected_features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return an Arrow schema preserving compatible pandas metadata if present."""</span>
+    <span class="n">in_schema</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">read_schema</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">in_schema</span><span class="o">.</span><span class="n">metadata</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">corrected_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">corrected_features</span><span class="p">)</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">pa</span><span class="o">.</span><span class="n">field</span><span class="p">(</span>
+            <span class="n">field</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">pa</span><span class="o">.</span><span class="n">float64</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="n">field</span><span class="o">.</span><span class="n">nullable</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="n">field</span><span class="o">.</span><span class="n">metadata</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">field</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">corrected_set</span>
+        <span class="k">else</span> <span class="n">field</span>
+        <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">in_schema</span>
+    <span class="p">]</span>
+    <span class="n">new_meta</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">in_schema</span><span class="o">.</span><span class="n">metadata</span><span class="p">)</span>
+    <span class="k">if</span> <span class="sa">b</span><span class="s2">"pandas"</span> <span class="ow">in</span> <span class="n">new_meta</span> <span class="ow">and</span> <span class="n">corrected_set</span><span class="p">:</span>
+        <span class="n">pandas_meta</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">new_meta</span><span class="p">[</span><span class="sa">b</span><span class="s2">"pandas"</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">col_meta</span> <span class="ow">in</span> <span class="n">pandas_meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"columns"</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="k">if</span> <span class="n">col_meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"field_name"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">corrected_set</span><span class="p">:</span>
+                <span class="n">col_meta</span><span class="p">[</span><span class="s2">"pandas_type"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"float64"</span>
+                <span class="n">col_meta</span><span class="p">[</span><span class="s2">"numpy_type"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"float64"</span>
+                <span class="n">col_meta</span><span class="p">[</span><span class="s2">"metadata"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">new_meta</span><span class="p">[</span><span class="sa">b</span><span class="s2">"pandas"</span><span class="p">]</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">pandas_meta</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pa</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="n">new_meta</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_shift_lookup</span><span class="p">(</span>
+    <span class="n">keys_df</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">combined</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">plate_format</span><span class="p">:</span> <span class="n">PlateFormat</span><span class="p">,</span>
+    <span class="n">batch_features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">tmp</span><span class="p">:</span> <span class="n">_TempColumns</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Validate unique (plate, raw_well) keys and build a Polars shift lookup table."""</span>
+    <span class="n">plates_raw</span> <span class="o">=</span> <span class="n">keys_df</span><span class="p">[</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
+    <span class="n">wells_raw</span> <span class="o">=</span> <span class="n">keys_df</span><span class="p">[</span><span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
+    <span class="n">canonical</span> <span class="o">=</span> <span class="n">plate_format</span><span class="o">.</span><span class="n">normalize_all</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">wells_raw</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">))</span>
+
+    <span class="n">indexed</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">))</span>
+    <span class="n">keys_index</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_arrays</span><span class="p">([</span><span class="n">plates_raw</span><span class="p">,</span> <span class="n">canonical</span><span class="p">])</span>
+    <span class="n">position</span> <span class="o">=</span> <span class="n">indexed</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_indexer</span><span class="p">(</span><span class="n">keys_index</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">position</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="n">uncovered</span> <span class="o">=</span> <span class="n">keys_index</span><span class="p">[</span><span class="n">position</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the correction table does not cover these plates and wells: </span><span class="si">{</span><span class="n">uncovered</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+    <span class="n">shift_values</span> <span class="o">=</span> <span class="n">indexed</span><span class="p">[</span><span class="n">batch_features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)[</span><span class="n">position</span><span class="p">]</span>
+    <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">:</span> <span class="n">keys_df</span><span class="p">[</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">],</span>
+        <span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">:</span> <span class="n">keys_df</span><span class="p">[</span><span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">],</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">feature</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">batch_features</span><span class="p">):</span>
+        <span class="n">data</span><span class="p">[</span><span class="n">tmp</span><span class="o">.</span><span class="n">shifts</span><span class="p">[</span><span class="n">feature</span><span class="p">]]</span> <span class="o">=</span> <span class="n">shift_values</span><span class="p">[:,</span> <span class="n">j</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_apply_polars_frame</span><span class="p">(</span>
+    <span class="n">profiles</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">combined</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+    <span class="n">plate_format</span><span class="p">:</span> <span class="n">PlateFormat</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Add ``combined`` shifts to an in-memory Polars DataFrame."""</span>
+    <span class="n">plate_col</span> <span class="o">=</span> <span class="n">KEY_COLUMNS</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">orig_cols</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+    <span class="n">used_cols</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">orig_cols</span><span class="p">)</span>
+    <span class="n">batch_features</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">feature_columns</span><span class="p">(</span><span class="n">combined</span><span class="p">)</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">used_cols</span><span class="p">]</span>
+    <span class="n">tmp</span> <span class="o">=</span> <span class="n">_allocate_temp_columns</span><span class="p">(</span><span class="n">used_cols</span><span class="p">,</span> <span class="n">batch_features</span><span class="p">)</span>
+
+    <span class="n">keys_df</span> <span class="o">=</span> <span class="n">profiles</span><span class="o">.</span><span class="n">select</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">plate_col</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">),</span>
+            <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">WELL</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">),</span>
+        <span class="p">]</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
+    <span class="n">lookup</span> <span class="o">=</span> <span class="n">_build_shift_lookup</span><span class="p">(</span><span class="n">keys_df</span><span class="p">,</span> <span class="n">combined</span><span class="p">,</span> <span class="n">plate_format</span><span class="p">,</span> <span class="n">batch_features</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">batch_features</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">profiles</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">profiles</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">plate_col</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">),</span>
+                <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">WELL</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">),</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lookup</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">,</span> <span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">],</span> <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Float64</span><span class="p">)</span> <span class="o">+</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">shifts</span><span class="p">[</span><span class="n">f</span><span class="p">]))</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">batch_features</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">orig_cols</span><span class="p">)</span>
+    <span class="p">)</span>
 
 
 <div class="viewcode-block" id="apply_correction_plan_to_parquet">
@@ -405,7 +550,7 @@
     <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100_000</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Apply a plan to a parquet file one batch of rows at a time.</span>
+<span class="w">    </span><span class="sd">"""Apply a plan to a parquet file using Polars streaming.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -419,9 +564,9 @@
 <span class="sd">        float64, so that a fractional shift is kept. The file is written to a</span>
 <span class="sd">        temporary file of its own next to its final path (created exclusively, so</span>
 <span class="sd">        it can be neither the input nor another run's), and moved there only when</span>
-<span class="sd">        every batch is written.</span>
+<span class="sd">        the write finishes.</span>
 <span class="sd">    batch_size : int, optional</span>
-<span class="sd">        The number of rows read at a time.</span>
+<span class="sd">        Target Parquet row group size for the output file.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -432,6 +577,9 @@
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the output is the input file.</span>
+<span class="sd">    cytodxrx.exceptions.ExperimentError</span>
+<span class="sd">        If the input file changes while the plan is being applied, or if any</span>
+<span class="sd">        plate and well is uncovered by the correction table.</span>
 <span class="sd">    """</span>
     <span class="n">input_path</span><span class="p">,</span> <span class="n">output_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">input_path</span><span class="p">),</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
     <span class="n">check_output_is_not_input</span><span class="p">(</span><span class="n">input_path</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
@@ -441,62 +589,79 @@
     <span class="n">plate_format</span> <span class="o">=</span> <span class="n">PlateFormat</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
     <span class="n">combined</span> <span class="o">=</span> <span class="n">_combined_table</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
     <span class="n">provenance</span> <span class="o">=</span> <span class="n">_provenance</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span> <span class="n">plan_path</span><span class="p">,</span> <span class="n">plan_sha256</span><span class="p">)</span>
-    <span class="n">source</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">ParquetFile</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span>
-    <span class="n">schema</span> <span class="o">=</span> <span class="n">_corrected_schema</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">schema_arrow</span><span class="p">,</span> <span class="n">combined</span><span class="p">)</span>
-    <span class="n">indexed</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">batch_features</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">shift_values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">indexed</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">KEY_COLUMNS</span><span class="p">))</span>
-        <span class="n">schema_names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">names</span><span class="p">)</span>
-        <span class="n">batch_features</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">feature</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">feature_columns</span><span class="p">(</span><span class="n">indexed</span><span class="p">)</span> <span class="k">if</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">schema_names</span>
-        <span class="p">]</span>
-        <span class="n">shift_values</span> <span class="o">=</span> <span class="n">indexed</span><span class="p">[</span><span class="n">batch_features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-    <span class="n">written</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="n">initial_identity</span> <span class="o">=</span> <span class="n">_file_identity</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span>
+    <span class="n">num_rows</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">ParquetFile</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">num_rows</span>
+    <span class="n">lf</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">scan_parquet</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span>
+    <span class="n">orig_cols</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">lf</span><span class="o">.</span><span class="n">collect_schema</span><span class="p">()</span><span class="o">.</span><span class="n">names</span><span class="p">())</span>
+    <span class="n">plate_col</span> <span class="o">=</span> <span class="n">KEY_COLUMNS</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
     <span class="n">partial</span> <span class="o">=</span> <span class="n">staging_path</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">with</span> <span class="n">pq</span><span class="o">.</span><span class="n">ParquetWriter</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="n">schema</span><span class="p">)</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">iter_batches</span><span class="p">(</span><span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">):</span>
-                <span class="n">frame</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
-                <span class="k">if</span> <span class="n">indexed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">shift_values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">canonical</span> <span class="o">=</span> <span class="n">plate_format</span><span class="o">.</span><span class="n">normalize_all</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="n">WELL</span><span class="p">])</span>
-                    <span class="n">keys</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_arrays</span><span class="p">(</span>
-                        <span class="p">[</span><span class="n">frame</span><span class="p">[</span><span class="n">KEY_COLUMNS</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">canonical</span><span class="p">]</span>
-                    <span class="p">)</span>
-                    <span class="n">position</span> <span class="o">=</span> <span class="n">indexed</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_indexer</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="p">(</span><span class="n">position</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
-                        <span class="n">uncovered</span> <span class="o">=</span> <span class="n">keys</span><span class="p">[</span><span class="n">position</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
-                        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
-                            <span class="s2">"the correction table does not cover these plates "</span>
-                            <span class="sa">f</span><span class="s2">"and wells: </span><span class="si">{</span><span class="n">uncovered</span><span class="si">}</span><span class="s2">"</span>
-                        <span class="p">)</span>
-                        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-                    <span class="n">frame</span><span class="p">[</span><span class="n">batch_features</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="n">frame</span><span class="p">[</span><span class="n">batch_features</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-                        <span class="o">+</span> <span class="n">shift_values</span><span class="p">[</span><span class="n">position</span><span class="p">]</span>
-                    <span class="p">)</span>
-                <span class="n">writer</span><span class="o">.</span><span class="n">write_table</span><span class="p">(</span>
-                    <span class="n">pa</span><span class="o">.</span><span class="n">Table</span><span class="o">.</span><span class="n">from_pandas</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">preserve_index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out_schema</span> <span class="o">=</span> <span class="n">_output_arrow_schema</span><span class="p">(</span><span class="n">input_path</span><span class="p">,</span> <span class="p">[])</span>
+            <span class="n">lf</span><span class="o">.</span><span class="n">sink_parquet</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="n">row_group_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">arrow_schema</span><span class="o">=</span><span class="n">out_schema</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">used_cols</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">orig_cols</span><span class="p">)</span>
+            <span class="n">batch_features</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">feature</span> <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">feature_columns</span><span class="p">(</span><span class="n">combined</span><span class="p">)</span> <span class="k">if</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">used_cols</span>
+            <span class="p">]</span>
+            <span class="n">tmp</span> <span class="o">=</span> <span class="n">_allocate_temp_columns</span><span class="p">(</span><span class="n">used_cols</span><span class="p">,</span> <span class="n">batch_features</span><span class="p">)</span>
+            <span class="c1"># Validate all unique (plate, raw_well) keys up front using only 2 columns</span>
+            <span class="n">keys_df</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">lf</span><span class="o">.</span><span class="n">select</span><span class="p">(</span>
+                    <span class="p">[</span>
+                        <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">plate_col</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">),</span>
+                        <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">WELL</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">),</span>
+                    <span class="p">]</span>
                 <span class="p">)</span>
-                <span class="n">written</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+                <span class="o">.</span><span class="n">unique</span><span class="p">()</span>
+                <span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+            <span class="p">)</span>
+            <span class="n">lookup</span> <span class="o">=</span> <span class="n">_build_shift_lookup</span><span class="p">(</span>
+                <span class="n">keys_df</span><span class="p">,</span> <span class="n">combined</span><span class="p">,</span> <span class="n">plate_format</span><span class="p">,</span> <span class="n">batch_features</span><span class="p">,</span> <span class="n">tmp</span>
+            <span class="p">)</span>
+            <span class="n">out_schema</span> <span class="o">=</span> <span class="n">_output_arrow_schema</span><span class="p">(</span><span class="n">input_path</span><span class="p">,</span> <span class="n">batch_features</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">batch_features</span><span class="p">:</span>
+                <span class="n">lf</span><span class="o">.</span><span class="n">sink_parquet</span><span class="p">(</span>
+                    <span class="n">partial</span><span class="p">,</span> <span class="n">row_group_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">arrow_schema</span><span class="o">=</span><span class="n">out_schema</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="p">(</span>
+                    <span class="n">lf</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
+                        <span class="p">[</span>
+                            <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">plate_col</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">),</span>
+                            <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">WELL</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">),</span>
+                        <span class="p">]</span>
+                    <span class="p">)</span>
+                    <span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                        <span class="n">lookup</span><span class="o">.</span><span class="n">lazy</span><span class="p">(),</span>
+                        <span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="n">tmp</span><span class="o">.</span><span class="n">plate</span><span class="p">,</span> <span class="n">tmp</span><span class="o">.</span><span class="n">well</span><span class="p">],</span>
+                        <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span>
+                        <span class="n">maintain_order</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
+                        <span class="p">[</span>
+                            <span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Float64</span><span class="p">)</span> <span class="o">+</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">tmp</span><span class="o">.</span><span class="n">shifts</span><span class="p">[</span><span class="n">f</span><span class="p">]))</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span>
+                                <span class="n">f</span>
+                            <span class="p">)</span>
+                            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">batch_features</span>
+                        <span class="p">]</span>
+                    <span class="p">)</span>
+                    <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">orig_cols</span><span class="p">)</span>
+                    <span class="o">.</span><span class="n">sink_parquet</span><span class="p">(</span>
+                        <span class="n">partial</span><span class="p">,</span> <span class="n">row_group_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">arrow_schema</span><span class="o">=</span><span class="n">out_schema</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+        <span class="k">if</span> <span class="n">_file_identity</span><span class="p">(</span><span class="n">input_path</span><span class="p">)</span> <span class="o">!=</span> <span class="n">initial_identity</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"input file </span><span class="si">{</span><span class="n">input_path</span><span class="si">}</span><span class="s2"> changed while applying the plan"</span>
+            <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
         <span class="n">move_into_place</span><span class="p">(</span><span class="n">partial</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
     <span class="k">finally</span><span class="p">:</span>
         <span class="n">partial</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">provenance</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">]</span> <span class="o">=</span> <span class="n">written</span>
+    <span class="n">provenance</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">num_rows</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">provenance</span></div>
 
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_corrected_schema</span><span class="p">(</span><span class="n">schema</span><span class="p">:</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">,</span> <span class="n">combined</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the input schema with corrected integer feature columns as float64."""</span>
-    <span class="k">if</span> <span class="n">combined</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">schema</span>
-    <span class="n">corrected</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">feature_columns</span><span class="p">(</span><span class="n">combined</span><span class="p">))</span>
-    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">schema</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">field</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">corrected</span> <span class="ow">and</span> <span class="n">pa</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">is_integer</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">type</span><span class="p">):</span>
-            <span class="n">schema</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">with_type</span><span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">float64</span><span class="p">()))</span>
-    <span class="k">return</span> <span class="n">schema</span>
 
 
 <div class="viewcode-block" id="check_output_is_not_input">
@@ -646,7 +811,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=f2b3d262"></script>
+</div><script src="../../../_static/documentation_options.js?v=0b6cbc32"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

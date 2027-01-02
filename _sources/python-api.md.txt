@@ -31,6 +31,9 @@ The command line (`cytodxrx inspect`, `discover`, `apply`) calls these functions
 
 .. automodule:: cytodxrx.profiles_io
    :members:
+
+.. automodule:: cytodxrx.tables
+   :members:
 ```
 
 ## Design: layouts, identifiability and placement

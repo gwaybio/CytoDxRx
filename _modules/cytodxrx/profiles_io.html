@@ -205,6 +205,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../examples/cpjump1_a549.html">Public data: JUMP Cell Painting pilot (CPJUMP1 A549)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/pccma_neuroblastoma.html">Case study: PCCMA neuroblastoma 384-well screen (CHP-134)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../examples/validation_plates.html">Real plates: the cardiac validation plates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/performance_benchmarks.html">Performance &amp; optimization tracking (zero-drift log)</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../inputs.html">Inputs and outputs</a></li>
@@ -261,15 +262,42 @@
         </div>
         <article role="main" id="furo-main-content">
           <h1>Source code for cytodxrx.profiles_io</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Reading well-level profiles from parquet or CSV files."""</span>
+<span></span><span class="sd">"""Reading well-level profiles from parquet or CSV files using Polars."""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.parquet</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLATE</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExperimentError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cytodxrx.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">strip_blank_csv_lines</span>
+
+<span class="c1"># Default missing-value tokens recognized by pandas.read_csv.</span>
+<span class="n">_PANDAS_NULL_VALUES</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">""</span><span class="p">,</span>
+    <span class="s2">"#N/A"</span><span class="p">,</span>
+    <span class="s2">"#N/A N/A"</span><span class="p">,</span>
+    <span class="s2">"#NA"</span><span class="p">,</span>
+    <span class="s2">"-1.#IND"</span><span class="p">,</span>
+    <span class="s2">"-1.#QNAN"</span><span class="p">,</span>
+    <span class="s2">"-NaN"</span><span class="p">,</span>
+    <span class="s2">"-nan"</span><span class="p">,</span>
+    <span class="s2">"1.#IND"</span><span class="p">,</span>
+    <span class="s2">"1.#QNAN"</span><span class="p">,</span>
+    <span class="s2">"&lt;NA&gt;"</span><span class="p">,</span>
+    <span class="s2">"N/A"</span><span class="p">,</span>
+    <span class="s2">"NA"</span><span class="p">,</span>
+    <span class="s2">"NULL"</span><span class="p">,</span>
+    <span class="s2">"NaN"</span><span class="p">,</span>
+    <span class="s2">"None"</span><span class="p">,</span>
+    <span class="s2">"n/a"</span><span class="p">,</span>
+    <span class="s2">"nan"</span><span class="p">,</span>
+    <span class="s2">"null"</span><span class="p">,</span>
+<span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_is_csv</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -278,10 +306,41 @@
     <span class="k">return</span> <span class="n">suffixes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">".csv"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">suffixes</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">".csv"</span><span class="p">,</span> <span class="s2">".gz"</span><span class="p">]</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_stored_pandas_index_columns</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return field names stored as pandas index columns in a Parquet file."""</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">read_schema</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">metadata</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">metadata</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">"pandas"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">metadata</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">pandas_meta</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="sa">b</span><span class="s2">"pandas"</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">entry</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">pandas_meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"index_columns"</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+    <span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_empty_feature_columns</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Cast all-empty non-metadata columns to Float64 so concatenation stays numeric."""</span>
+    <span class="n">casts</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Float64</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">dtype</span> <span class="ow">in</span> <span class="n">frame</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Metadata_"</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="p">(</span>
+            <span class="n">dtype</span> <span class="o">==</span> <span class="n">pl</span><span class="o">.</span><span class="n">Null</span>
+            <span class="ow">or</span> <span class="p">(</span>
+                <span class="n">dtype</span> <span class="o">==</span> <span class="n">pl</span><span class="o">.</span><span class="n">String</span>
+                <span class="ow">and</span> <span class="n">frame</span><span class="o">.</span><span class="n">height</span> <span class="o">&gt;</span> <span class="mi">0</span>
+                <span class="ow">and</span> <span class="n">frame</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">null_count</span><span class="p">()</span> <span class="o">==</span> <span class="n">frame</span><span class="o">.</span><span class="n">height</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="n">frame</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">casts</span><span class="p">)</span> <span class="k">if</span> <span class="n">casts</span> <span class="k">else</span> <span class="n">frame</span>
+
+
 <div class="viewcode-block" id="read_profiles">
 <a class="viewcode-back" href="../../python-api.html#cytodxrx.profiles_io.read_profiles">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_profiles</span><span class="p">(</span><span class="n">paths</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Read and stack profile files.</span>
+<span class="w">    </span><span class="sd">"""Read and stack profile files via Polars.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -305,23 +364,38 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">paths</span><span class="p">:</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">"no profile files: set profiles in the experiment file"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">tables</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">map</span><span class="p">(</span><span class="n">Path</span><span class="p">,</span> <span class="n">paths</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".parquet"</span><span class="p">:</span>
-            <span class="n">tables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+            <span class="n">frame</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="n">index_cols</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">col</span>
+                <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">_stored_pandas_index_columns</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">frame</span><span class="o">.</span><span class="n">columns</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="n">index_cols</span><span class="p">:</span>
+                <span class="n">frame</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index_cols</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">_is_csv</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-            <span class="n">tables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="p">{</span><span class="n">PLATE</span><span class="p">:</span> <span class="nb">str</span><span class="p">}))</span>
+            <span class="n">frame</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+                <span class="n">strip_blank_csv_lines</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
+                <span class="n">schema_overrides</span><span class="o">=</span><span class="p">{</span><span class="n">PLATE</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">},</span>
+                <span class="n">null_values</span><span class="o">=</span><span class="n">_PANDAS_NULL_VALUES</span><span class="p">,</span>
+                <span class="n">infer_schema_length</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: profiles must be .parquet or .csv files"</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">profiles</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">PLATE</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">profiles</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the profiles have no column [</span><span class="si">{</span><span class="n">PLATE</span><span class="si">!r}</span><span class="s2">]"</span>
-        <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">profiles</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span> <span class="o">=</span> <span class="n">profiles</span><span class="p">[</span><span class="n">PLATE</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span>
-        <span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="n">value</span> <span class="k">if</span> <span class="n">pd</span><span class="o">.</span><span class="n">isna</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">PLATE</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">frame</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the profiles have no column [</span><span class="si">{</span><span class="n">PLATE</span><span class="si">!r}</span><span class="s2">]"</span>
+            <span class="k">raise</span> <span class="n">ExperimentError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="n">_normalize_empty_feature_columns</span><span class="p">(</span>
+            <span class="n">frame</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">PLATE</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span>
+        <span class="p">)</span>
+        <span class="n">tables</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+    <span class="n">combined</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">tables</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tables</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">pl</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"diagonal_relaxed"</span><span class="p">)</span>
     <span class="p">)</span>
-    <span class="k">return</span> <span class="n">profiles</span></div>
+    <span class="k">return</span> <span class="n">combined</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span></div>
 
 </pre></div>
         </article>
@@ -355,7 +429,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f2b3d262"></script>
+</div><script src="../../_static/documentation_options.js?v=0b6cbc32"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
