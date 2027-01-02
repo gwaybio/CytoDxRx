@@ -356,7 +356,11 @@ Because every cell in a well receives the same shift, the same approved plan app
 </section>
 <section id="install">
 <h2>Install<a class="headerlink" href="#install" title="Link to this heading">¶</a></h2>
-<p>Requires Python 3.11–3.14 and <a class="reference external" href="https://docs.astral.sh/uv/">uv</a>:</p>
+<p>Requires Python 3.11–3.14:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>cytodxrx
+</pre></div>
+</div>
+<p>Or install from source with <a class="reference external" href="https://docs.astral.sh/uv/">uv</a> for development:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/WayScience/CytoDxRx
 <span class="nb">cd</span><span class="w"> </span>CytoDxRx
 uv<span class="w"> </span>sync
@@ -365,8 +369,9 @@ uv<span class="w"> </span>sync
 </section>
 <section id="quickstart">
 <h2>Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading">¶</a></h2>
+<p>If you installed from a source checkout with <code class="docutils literal notranslate"><span class="pre">uv</span></code>, prefix the <code class="docutils literal notranslate"><span class="pre">python</span></code> and <code class="docutils literal notranslate"><span class="pre">cytodxrx</span></code> commands below with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span></code>.</p>
 <p>Simulate an eight-plate 96-well screen (four layouts, two replicate plates each, DMSO controls in columns 2 and 11, compounds in columns 3–10, and a planted row-plus-column tilt):</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
 <span class="s1">from cytodxrx.simulation import PlantedArtifacts, write_simulated_experiment</span>
 <span class="s1">print(write_simulated_experiment("demo", PlantedArtifacts(tilt=0.5)))</span>
 <span class="s1">'</span>
@@ -374,10 +379,10 @@ uv<span class="w"> </span>sync
 </div>
 <p>Run the four steps from the CLI:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># 1. Inspect the plate design (platemaps only)</span>
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>inspect<span class="w"> </span>demo/experiment.yaml
+cytodxrx<span class="w"> </span>inspect<span class="w"> </span>demo/experiment.yaml
 
 <span class="c1"># 2. Discover artifacts (writes demo/out/&lt;run_id&gt;/)</span>
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>discover<span class="w"> </span>demo/experiment.yaml<span class="w"> </span>--output-dir<span class="w"> </span>demo/out
+cytodxrx<span class="w"> </span>discover<span class="w"> </span>demo/experiment.yaml<span class="w"> </span>--output-dir<span class="w"> </span>demo/out
 
 <span class="c1"># 3. Review demo/out/&lt;run_id&gt;/report.html, then edit correction_plan.yaml:</span>
 <span class="c1">#    change "status: proposed" -&gt; "status: approved" (and set</span>
@@ -385,8 +390,8 @@ uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </
 <span class="nv">plan</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>demo/out/*/correction_plan.yaml<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="k">)</span>
 
 <span class="c1"># 4. Apply approved shifts to well-level or single-cell profiles</span>
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>demo/profiles.parquet<span class="w"> </span>--output<span class="w"> </span>demo/corrected.parquet
-uv<span class="w"> </span>run<span class="w"> </span>cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
+cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>demo/profiles.parquet<span class="w"> </span>--output<span class="w"> </span>demo/corrected.parquet
+cytodxrx<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$plan</span><span class="s2">"</span><span class="w"> </span>cells.parquet<span class="w"> </span>--output<span class="w"> </span>cells_corrected.parquet
 </pre></div>
 </div>
 <section id="from-python">
@@ -539,7 +544,7 @@ BSD 3-Clause; see <a class="reference external" href="https://github.com/WayScie
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=0b6cbc32"></script>
+</div><script src="_static/documentation_options.js?v=2ac3ba49"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
